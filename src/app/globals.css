@@ -3,10 +3,17 @@
   --foreground: #171717;
 }
 
+:root {
+  --cdwhite: #F0EEE9;
+  --clayorange: #D47A5A;
+  --warmapricot: #EB9770;
+  --inkblack: #121111;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: var(--inkblack);
+    --foreground: var(--cdwhite);
   }
 }
 
