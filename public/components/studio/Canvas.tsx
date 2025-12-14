@@ -12,6 +12,7 @@ interface BoundingRect {
 
 interface Node {
   id: string
+  type: string
   boundingRect: BoundingRect
 }
 
@@ -32,7 +33,8 @@ export const useGraphStore = create<GraphStore>((set) => ({
   nodes: [
     {
       id: "a",
-      boundingRect: {x:300, y: 300, w: 0, h: 0}
+      type: "process",
+      boundingRect: {x:300, y: 300, w: 250, h: 150}
     }
   ],
   edges: {},
@@ -44,6 +46,47 @@ export const useGraphStore = create<GraphStore>((set) => ({
     }))
 }))
 
+interface ICanvasNodeProps {
+  node: Node
+}
+
+const CanvasNode = (props: ICanvasNodeProps) => {
+  switch (props.node.type) {
+  case ("process"):
+    return (
+      <g key={props.node.id} transform={`translate(${props.node.boundingRect.x}, ${props.node.boundingRect.y})`}>
+        <rect
+          width={props.node.boundingRect.w}
+          height={props.node.boundingRect.h}
+          rx=".3rem"
+          fill='rgba(30,30,30,.875)'
+          className={styles.processBG}
+        />
+      </g>
+    )
+  }
+
+  return (
+    <g key={props.node.id} transform={`translate(${props.node.boundingRect.x}, ${props.node.boundingRect.y})`}>
+      <rect
+        width={props.node.boundingRect.w}
+        height={props.node.boundingRect.h}
+        rx='12'
+        fill='#EC9472'
+      />
+      <text
+        x={props.node.boundingRect.w / 2}
+        y={props.node.boundingRect.h / 2}
+        dominantBaseline='middle'
+        textAnchor='middle'
+        fill='#fff'
+      >
+        a
+      </text>
+    </g>
+  )
+}
+
 const Canvas = () => {
   const nodes = useGraphStore(s => s.nodes)
   const viewport = useGraphStore(s => s.viewport)
@@ -51,34 +94,15 @@ const Canvas = () => {
   return (
     <div className={styles.wrapper}>
       <svg className={styles.svg} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        {/*
         <defs>
           <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
             <circle cx="14" cy="14" r="1.25" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#dots)" />*/}
+        <rect width="100%" height="100%" fill="url(#dots)" />
         <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}>
-        {nodes.map(node => (
-          <g key={node.id} transform={`translate(${node.boundingRect.x}, ${node.boundingRect.y})`}>
-            <rect
-              width={node.boundingRect.w}
-              height={node.boundingRect.h}
-              rx='12'
-              fill='#EC9472'
-            />
-            <text
-              x={node.boundingRect.w / 2}
-              y={node.boundingRect.h / 2}
-              dominantBaseline='middle'
-              textAnchor='middle'
-              fill='#fff'
-            >
-              a
-            </text>
-          </g>
-        ))}
-      </g>
+          {nodes.map(node => <CanvasNode key={node.id} node={node}/>)}
+        </g>
       </svg>
     </div>
   )

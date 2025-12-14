@@ -8,6 +8,7 @@
 }
 
 .svg {
+  pointer-events: auto;
   width: 100%;
   height: 100%;
   display: block;
@@ -20,4 +21,13 @@
 
 .wrapper {
   color: rgba(255, 255, 255, 0.8); /* works on dark mode */
+}
+
+.processBG {
+  cursor: grab;
+  fill: rgba(30,30,30,.875);
+}
+
+.processBG:hover {
+  fill: rgba(30,30,30,.95);
 }
