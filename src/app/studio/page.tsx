@@ -1,9 +1,13 @@
 import PageLayout from '../../../public/components/PageLayout'
+import Menu from './Menu'
+import styles from './page.module.css'
 
 const Page = () => {
   return (
     <PageLayout>
-      studio
+      <div className={styles.wrapper}>
+        <Menu/>
+      </div>
     </PageLayout>
   )
 }

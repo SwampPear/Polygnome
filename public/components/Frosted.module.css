@@ -1,0 +1,9 @@
+.wrapper{
+  background:rgba(255,255,255,.08);border:2px solid transparent;
+  border-radius: inherit;
+  box-shadow:0 0 0 1px rgba(0,0,0,.2),0 16px 32px rgba(25,25,25,.12);
+  display: flex;
+  flex: 1;
+  justify-content: inherit;
+  flex-direction: inherit;
+}
