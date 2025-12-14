@@ -1,7 +1,7 @@
 .wrapper {
   display: flex;
   justify-content: center;
-  padding: 0 0 0.425rem 0;
+  padding: 0 0 0.5rem 0;
 }
 
 .icon {

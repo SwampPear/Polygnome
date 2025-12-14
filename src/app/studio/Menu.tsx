@@ -1,4 +1,5 @@
 import Frosted from '../../../public/components/Frosted'
+import Canvas from '../../../public/components/studio/Canvas'
 import styles from './Menu.module.css'
 import MenuIcon from './MenuIcon'
 
@@ -9,6 +10,7 @@ const Menu = () => {
         <div className={styles.flexGrow}/>
         <MenuIcon/>
       </Frosted>
+      <Canvas/>
     </div>
   )
 }
