@@ -1,12 +1,12 @@
 'use client'
 import styles from './Canvas.module.css'
-import Node, { IEdge, INode } from './Node'
+import NodeElement, { Edge, Node } from './Node'
 
 import { create } from 'zustand'
 
 type GraphStore = {
-  nodes: INode[]
-  edges: IEdge[]
+  nodes: Node[]
+  edges: Edge[]
   viewport: { x: number; y: number; zoom: number }
 
   setViewport: (v: Partial<GraphStore['viewport']>) => void
@@ -17,7 +17,7 @@ export const useGraphStore = create<GraphStore>((set) => ({
     {
       id: "a",
       type: "input",
-      bounds: {x: 14, y: 14, w: 3, h: 2} // {x:294, y: 294, w: 252, h: 140}
+      bounds: {x: 14, y: 14, w: 4, h: 2}
     }
   ],
   edges: [],
@@ -43,7 +43,7 @@ const Canvas = () => {
         </defs>
         <rect width="100%" height="100%" fill="url(#dots)" />
         <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}>
-          {nodes.map(node => <Node key={node.id} node={node}/>)}
+          {nodes.map(node => <NodeElement key={node.id} node={node}/>)}
         </g>
       </svg>
     </div>

@@ -1,0 +1,34 @@
+:root {
+  --menu-width: 44px;
+  --menu-offset: 8px;
+}
+
+.buttonIcon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.wrapper {
+  --r: 6px;
+
+  position: absolute;
+  top: var(--menu-offset);
+  left: var(--menu-offset);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - (var(--menu-offset) * 2));
+  width: var(--menu-width);
+  border-radius: var(--r);
+  padding: 0;
+}
+
+.logoWrapper {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+}
