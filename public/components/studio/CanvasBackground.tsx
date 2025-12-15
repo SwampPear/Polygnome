@@ -1,5 +1,0 @@
-const CanvasBackground = () => {
-  return (
-    <></>
-  )
-}

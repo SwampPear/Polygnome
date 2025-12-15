@@ -16,18 +16,18 @@
 
 .svg circle {
   fill: currentColor;
-  opacity: 0.125;
+  opacity: 0.05;
 }
 
 .wrapper {
   color: rgba(255, 255, 255, 0.8); /* works on dark mode */
 }
 
-.processBG {
+.nodeBG {
   cursor: grab;
   fill: rgba(30,30,30,.875);
 }
 
-.processBG:hover {
+.nodeBG:hover {
   fill: rgba(30,30,30,.95);
 }

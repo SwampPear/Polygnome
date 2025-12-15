@@ -1,4 +1,4 @@
-import PageLayout from '../../public/components/PageLayout'
+import PageLayout from '../components/PageLayout'
 
 const Page = () => {
   return (
