@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DM_Sans, Poppins } from 'next/font/google'
 import './globals.css'
+import Menu from './menu/Menu'
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -17,7 +18,7 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title: "Polygnomic",
-  description: "",
+  description: "TODO: replace description, add more meta",
 }
 
 export default function RootLayout({
@@ -28,7 +29,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${dmSans.variable} ${poppins.variable}`}>
-        {children}
+        <div>
+          <aside>
+            <Menu/>
+          </aside>
+          <main>
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   )
