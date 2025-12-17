@@ -1,6 +1,6 @@
 'use client'
-import styles from './Canvas.module.css'
-import NodeElement, { Edge, Node } from './Node'
+import styles from './TaskComposer.module.css'
+import NodeElement, { Edge, Node } from './TaskNode'
 
 import { create } from 'zustand'
 
@@ -29,7 +29,7 @@ export const useGraphStore = create<GraphStore>((set) => ({
     }))
 }))
 
-const Canvas = () => {
+const TaskComposer = () => {
   const nodes = useGraphStore(s => s.nodes)
   const viewport = useGraphStore(s => s.viewport)
 
@@ -51,4 +51,4 @@ const Canvas = () => {
 }
 
 
-export default Canvas
+export default TaskComposer

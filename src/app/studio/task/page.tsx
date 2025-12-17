@@ -1,8 +1,8 @@
-import Canvas from "@/components/canvas/Canvas"
+import TaskComposer from './TaskComposer'
 
 const Page = () => {
   return (
-    <Canvas></Canvas>
+    <TaskComposer/>
   )
 }
 

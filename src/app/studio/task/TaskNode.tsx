@@ -1,4 +1,4 @@
-import styles from './Canvas.module.css'
+import styles from './TaskComposer.module.css'
 
 // Bounds of an object in canvas units.
 export type Bounds = {
@@ -48,29 +48,27 @@ const calcSideStripePath = (rule: number, pad: number, r: number, bounds: Bounds
 }
 
 // Base node object for the node graph.
-interface BaseNodeProps {
+const BaseNode = (props: {
   id: string
   bounds: Bounds
   children?: React.ReactNode
   rule: number
   offset: number
   pad: number
-  r: number
-}
-
-const BaseNode = (props: BaseNodeProps) => {
+  radius: number
+}) => {
   return (
     <g key={props.id} transform={calcTransform(props.rule, props.offset, props.pad, props.bounds)}>
       <rect
         width={calcWidth(props.rule, props.pad, props.bounds)}
         height={calcHeight(props.rule, props.pad, props.bounds)}
-        rx={props.r}
-        ry={props.r}
+        rx={props.radius}
+        ry={props.radius}
         fill='rgba(30,30,30,.875)'
         className={styles.processBG}
       />
       <path
-        d={calcSideStripePath(props.rule, props.pad, props.r, props.bounds)}
+        d={calcSideStripePath(props.rule, props.pad, props.radius, props.bounds)}
         fill='rgb(68, 68, 68)'
       />
       {props.children?? ''}
@@ -79,23 +77,20 @@ const BaseNode = (props: BaseNodeProps) => {
 }
 
 // SVG node element.
-interface NodeElementProps {
+const TaskNode = (props: {
   node: Node
-}
-
-const NodeElement = (props: NodeElementProps) => {
+}) => {
   const rule = 20
   const offset = 10
   const pad = 4
-  const r = 4
+  const radius = 4
 
   switch (props.node.type) {
   case ("input"):
     return (
-      <BaseNode key={props.node.id} bounds={props.node.bounds} rule={rule} offset={offset} pad={pad} r={r}>
-      </BaseNode>
+      <BaseNode id={props.node.id} bounds={props.node.bounds} rule={rule} offset={offset} pad={pad} radius={radius}/>
     )
   }
 }
 
-export default NodeElement
+export default TaskNode

@@ -1,22 +1,10 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-:root {
-  --cdwhite: #F0EEE9;
-  --clayorange: #D47A5A;
-  --warmapricot: #EB9770;
-  --lightgray: #5f5f5f;
-  --gray: #393939;
+  --clouddancerwhite: #F0EEE9;
+  --coolgray: #63666A;
   --inkblack: #121111;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--inkblack);
-    --foreground: var(--cdwhite);
-  }
+  --clayorange: #D47A5A;
+  --dullblack: #373A36;
+  --warmapricot: #EB9770;
 }
 
 html,
@@ -26,9 +14,9 @@ body {
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--clouddancerwhite);
+  background: var(--inkblack);
+  font-family: var(--font-dm-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -42,10 +30,4 @@ body {
 a {
   color: inherit;
   text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
 }

@@ -61,12 +61,12 @@
   border: var(--btn-border) solid transparent;
   border-radius: var(--btn-radius);
   background: transparent;
-  color: var(--lightgray);
+  color: var(--coolgray);
 }
 
 .button:hover,
 .buttonExpanded:hover {
-  border-color: var(--gray);
+  border-color: var(--dullblack);
 }
 
 .button {
@@ -75,21 +75,21 @@
 
 .buttonExpanded {
   justify-content: left;
-  padding: 0 8.5px;
+  padding: 0 10px;
   width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4))
 }
 
 .buttonIcon {
-  color: var(--cdwhite);
-  width: 1.05rem;
-  height: 1.05rem;
+  color: var(--clouddancerwhite);
+  width: .875rem;
+  height: .875rem;
   opacity: 1 !important;
 }
 
 .buttonText {
-  color: var(--cdwhite);
+  color: var(--clouddancerwhite);
   font-family: var(--font-poppins);
-  font-size: 0.9175rem;
+  font-size: 0.9rem;
   font-weight: 500;
   padding-left: 12px;
 }
@@ -99,10 +99,10 @@
 }
 
 .buttonExpanded:hover > .buttonCmd {
-  color: var(--lightgray);
+  color: var(--coolgray);
   display: block;
   font-family: var(--font-poppins);
-  font-size: 0.875rem;
+  font-size: 0.825rem;
   font-weight: 600;
   padding-left: 12px;
 }
