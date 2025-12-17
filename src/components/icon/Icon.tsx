@@ -21,7 +21,7 @@ interface IconProps {
 export const SideMenuIcon = (props: IconProps) => {
   return (
     <svg viewBox="0 0 123 154" fill="none" className={props.className} xmlns="http://www.w3.org/2000/svg">
-      <path d="M7 7H88.75C106.917 7 116 13.6667 116 27V127C116 140.333 106.917 147 88.75 147H7" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M7 7H88.75C106.917 7 116 13.6667 116 27V127C116 140.333 106.917 147 88.75 147H7" stroke="currentColor" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round"/>
       <path d="M87.5 70H32.5C26.4248 70 24 73.134 24 77C24 80.866 26.4248 84 32.5 84H87.5C93.5752 84 96 80.866 96 77C96 73.134 93.5752 70 87.5 70Z" fill="currentColor"/>
       <path d="M87.5 34H32.5C26.4248 34 24 37.134 24 41C24 44.866 26.4248 48 32.5 48H87.5C93.5752 48 96 44.866 96 41C96 37.134 93.5752 34 87.5 34Z" fill="currentColor"/>
       <path d="M87.5 104H32.5C26.4248 104 24 107.134 24 111C24 114.866 26.4248 118 32.5 118H87.5C93.5752 118 96 114.866 96 111C96 107.134 93.5752 104 87.5 104Z" fill="currentColor"/>
@@ -29,15 +29,22 @@ export const SideMenuIcon = (props: IconProps) => {
   )
 }
 
-
-export const GraphIcon = (props: IconProps) => {
+export const TaskIcon = (props: IconProps) => {
   return (
     <svg viewBox="0 0 134 154" fill="none" className={props.className} xmlns="http://www.w3.org/2000/svg">
-      <path d="M56.75 41L77.0317 74L92.75 74" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M57.5 44V102.5L38 120" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="24" cy="130" r="17" stroke="currentColor" stroke-width="14"/>
-      <circle cx="57" cy="24" r="17" stroke="currentColor" stroke-width="14"/>
-      <path d="M110 57C119.389 57 127 64.6112 127 74C127 83.3888 119.389 91 110 91C100.611 91 93 83.3888 93 74C93 64.6112 100.611 57 110 57Z" stroke="currentColor" stroke-width="14"/>
+      <path d="M56.75 41L77.0317 74L92.75 74" stroke="currentColor" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M57.5 44V102.5L38 120" stroke="currentColor" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx="24" cy="130" r="17" stroke="currentColor" strokeWidth="14"/>
+      <circle cx="57" cy="24" r="17" stroke="currentColor" strokeWidth="14"/>
+      <path d="M110 57C119.389 57 127 64.6112 127 74C127 83.3888 119.389 91 110 91C100.611 91 93 83.3888 93 74C93 64.6112 100.611 57 110 57Z" stroke="currentColor" strokeWidth="14"/>
+    </svg>
+  )
+}
+
+export const ChatIcon = (props: IconProps) => {
+  return (
+    <svg viewBox="0 0 137 130" fill="none" className={props.className} xmlns="http://www.w3.org/2000/svg">
+      <path d="M113.203 120.981C115.024 121.342 116.852 121.674 118.684 121.975C120.222 122.221 121.39 120.619 120.783 119.187C120.102 117.573 119.476 115.937 118.907 114.28L118.884 114.203C116.977 108.658 113.383 102.484 114.856 96.3426C116 91.5687 130 86.5687 130 60.9137C130 31.1379 102.463 7 68.5 7C34.5366 7 7 31.1379 7 60.9137C7 90.6894 34.5366 114.827 68.5 114.827C74.5915 114.841 80.6582 114.048 86.5426 112.471C90.5 111.409 99.1424 118.185 113.203 120.981Z" stroke="currentColor" strokeWidth="14"/>
     </svg>
   )
 }

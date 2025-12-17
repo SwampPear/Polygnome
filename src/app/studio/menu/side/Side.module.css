@@ -1,34 +1,167 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+
 :root {
-  --menu-width: 44px;
+  --menu-width-collapsed: 44px;
+  --menu-width-expanded: 220px;
   --menu-offset: 8px;
+  --menu-radius: 6px;
+  --menu-padding: 2px;
+  --menu-z: 998;
+  --menu-overlay-z: 999;
+  --anim-fast: 0.125s ease-in-out;
+  --anim-med: 0.25s ease-in-out;
+  --btn-offset: 2px;
+  --btn-radius: 6px;
+  --btn-border: 1px;
+  --divider-h: 2px;
 }
 
-.buttonIcon {
-  width: 1.05rem;
-  height: 1.05rem;
+/* background */
+.background {
+  width: var(--menu-width-collapsed);
 }
 
-.wrapper {
-  --r: 6px;
-
+.background {
   position: absolute;
   top: var(--menu-offset);
   left: var(--menu-offset);
-  display: flex;
-  flex-direction: column;
   height: calc(100vh - (var(--menu-offset) * 2));
-  width: var(--menu-width);
-  border-radius: var(--r);
-  padding: 0;
+  width: var(--menu-width-collapsed);
+  border-radius: var(--menu-radius);
+  transition: width var(--anim-fast);
 }
 
+.backgroundOpen {
+  width: var(--menu-width-expanded);
+  transition: width var(--anim-fast);
+}
+
+/* menu divider */
+.divider,
+.dividerExpanded {
+  background: var(--gray);
+  height: var(--divider-h);
+  border-radius: calc(var(--divider-h) / 2);
+  margin: 12px 6px;
+  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
+  width: calc(var(--menu-width-collapsed) - 16px);
+  transition: width var(--anim-fast);
+}
+
+.divider{
+  background: var(--gray);
+}
+
+.dividerExpanded {
+  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
+}
+
+.dividerOpen {
+  width: calc(var(--menu-width-expanded) - 16px);
+  transition: width var(--anim-fast);
+}
+
+/* buttons */
+.button,
+.buttonExpanded {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: var(--btn-offset);
+  height: calc(var(--menu-width-collapsed) - 14px);
+  border: var(--btn-border) solid transparent;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--lightgray);
+}
+
+.button:hover,
+.buttonExpanded:hover {
+  border-color: var(--gray);
+}
+
+.button {
+  width: calc(var(--menu-width-collapsed) - (var(--menu-padding) * 4))
+}
+
+.buttonExpanded {
+  justify-content: left;
+  padding: 0 8.5px;
+  width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4))
+}
+
+.buttonIcon {
+  color: var(--cdwhite);
+  width: 1.05rem;
+  height: 1.05rem;
+  opacity: 1 !important;
+}
+
+.buttonText {
+  color: var(--cdwhite);
+  font-family: var(--font-poppins);
+  font-size: 0.9175rem;
+  font-weight: 500;
+  padding-left: 12px;
+}
+
+/* icons / logo */
 .logoWrapper {
   display: flex;
   justify-content: center;
   padding-bottom: 12px;
+  width: calc(var(--menu-width-collapsed) - 4px);
 }
 
 .logo {
   width: 28px;
   height: 28px;
+}
+
+/* shared layout */
+.background,
+.wrapper,
+.wrapperOverlay {
+  position: absolute;
+  top: var(--menu-offset);
+  left: var(--menu-offset);
+  height: calc(100vh - (var(--menu-offset) * 2));
+  border-radius: var(--menu-radius);
+  display: flex;
+  flex-direction: column;
+}
+
+/* containers */
+.wrapper,
+.wrapperOverlay {
+  padding: var(--menu-padding);
+}
+
+.wrapper {
+  z-index: var(--menu-z);
+}
+
+.wrapperOverlay {
+  opacity: 0;
+  z-index: -1;
+}
+
+/* overlay fade */
+@keyframes wrapperOverlayOnOpenAnim {
+  from { opacity: 0; z-index: 999; }
+  to { opacity: 1; z-index: 999; }
+}
+
+.wrapperOverlayOnOpen {
+  animation: wrapperOverlayOnOpenAnim var(--anim-med) forwards;
+}
+
+@keyframes wrapperOverlayOnCloseAnim {
+  from { opacity: 1; z-index: 999; }
+  to { opacity: 0; z-index: -1; }
+}
+
+.wrapperOverlayOnClose {
+  animation: wrapperOverlayOnCloseAnim var(--anim-fast) forwards;
 }

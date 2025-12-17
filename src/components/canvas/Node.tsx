@@ -49,7 +49,7 @@ const calcSideStripePath = (rule: number, pad: number, r: number, bounds: Bounds
 
 // Base node object for the node graph.
 interface BaseNodeProps {
-  key: string
+  id: string
   bounds: Bounds
   children?: React.ReactNode
   rule: number
@@ -60,7 +60,7 @@ interface BaseNodeProps {
 
 const BaseNode = (props: BaseNodeProps) => {
   return (
-    <g key={props.key} transform={calcTransform(props.rule, props.offset, props.pad, props.bounds)}>
+    <g key={props.id} transform={calcTransform(props.rule, props.offset, props.pad, props.bounds)}>
       <rect
         width={calcWidth(props.rule, props.pad, props.bounds)}
         height={calcHeight(props.rule, props.pad, props.bounds)}
