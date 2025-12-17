@@ -1,0 +1,41 @@
+:root {
+  --menu-width-collapsed: 44px;
+  --menu-width-expanded: 220px;
+  --menu-offset: 8px;
+  --menu-radius: 6px;
+  --menu-padding: 2px;
+  --menu-z: 998;
+  --menu-overlay-z: 999;
+  --anim-fast: 0.125s ease-in-out;
+  --anim-med: 0.25s ease-in-out;
+  --btn-offset: 2px;
+  --btn-radius: 6px;
+  --btn-border: 1px;
+  --divider-h: 2px;
+}
+
+.input {
+  background: transparent;
+  border: 1px solid transparent;
+  display: flex;
+  color: var(--clouddancerwhite);
+  padding: 4px 5px;
+  position: absolute;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 4px;
+  left: calc(var(--menu-width-collapsed) + (var(--menu-offset) * 2));
+  top: calc(var(--menu-offset) + 4px);
+  max-width: 200px;
+  min-width: 80px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.input:hover {
+  border: 1px solid var(--dullblack);
+}
+
+.input:focus {
+  outline: none;
+}
