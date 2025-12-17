@@ -1,4 +1,4 @@
-import ChatComposer from "./ChatComposer"
+import ChatComposer from "../ChatComposer"
 
 const Page = () => {
   return (

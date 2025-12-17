@@ -1,4 +1,4 @@
-import TaskComposer from './TaskComposer'
+import TaskComposer from '../TaskComposer'
 
 const Page = () => {
   return (

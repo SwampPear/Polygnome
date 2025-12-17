@@ -1,7 +1,7 @@
 'use client'
-
 import Frosted from '@/components/Frosted'
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import styles from './Side.module.css'
 
@@ -29,39 +29,39 @@ const ToggleMenuButton = (props: MenuButtonProps) => {
 
 const ChatButton = () => {
   return (
-    <button className={styles.button}>
+    <Link className={styles.button} href="/chat/new">
       <ChatIcon className={styles.buttonIcon}/>
-    </button>
+    </Link>
   )
 }
 
 const TaskButton = () => {
   return (
-    <button className={styles.button}>
+    <Link className={styles.button} href="/task/new">
       <TaskIcon className={styles.buttonIcon}/>
-    </button>
+    </Link>
   )
 }
 
 const ChatButtonExpanded = () => {
   return (
-    <button className={styles.buttonExpanded}>
+    <Link className={styles.buttonExpanded} href="/chat/new">
       <ChatIcon className={styles.buttonIcon}/>
       <span className={styles.buttonText}>New Chat</span>
       <div style={{flex: 1}}/>
       <span className={styles.buttonCmd}>&#8984;K</span>
-    </button>
+    </Link>
   )
 }
 
 const TaskButtonExpanded = () => {
   return (
-    <button className={styles.buttonExpanded}>
+    <Link className={styles.buttonExpanded} href="/task/new">
       <TaskIcon className={styles.buttonIcon}/>
       <span className={styles.buttonText}>New Task</span>
       <div style={{flex: 1}}/>
       <span className={styles.buttonCmd}>&#8984;T</span>
-    </button>
+    </Link>
   )
 }
 
