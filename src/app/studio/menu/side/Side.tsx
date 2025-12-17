@@ -48,6 +48,8 @@ const ChatButtonExpanded = () => {
     <button className={styles.buttonExpanded}>
       <ChatIcon className={styles.buttonIcon}/>
       <span className={styles.buttonText}>New Chat</span>
+      <div style={{flex: 1}}/>
+      <span className={styles.buttonCmd}>&#8984;K</span>
     </button>
   )
 }
@@ -57,6 +59,8 @@ const TaskButtonExpanded = () => {
     <button className={styles.buttonExpanded}>
       <TaskIcon className={styles.buttonIcon}/>
       <span className={styles.buttonText}>New Task</span>
+      <div style={{flex: 1}}/>
+      <span className={styles.buttonCmd}>&#8984;T</span>
     </button>
   )
 }
@@ -81,7 +85,7 @@ const MenuClosed = (props: MenuProps) => {
   return (
     <div className={styles.wrapper}>
       <ToggleMenuButton onClick={props.toggleMenuOnClick}/>
-      <div className={styles.divider}/>
+      <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`}/>
       <ChatButton/>
       <TaskButton/>
       <div style={{flex: 1}}/>
@@ -110,7 +114,7 @@ const MenuOpened = (props: MenuProps) => {
   return (
     <div className={`${styles.wrapperOverlay} ${cn()}`}>
       <ToggleMenuButton onClick={props.toggleMenuOnClick}/>
-      <div className={`${styles.dividerExpanded} ${props.open ? styles.dividerOpen : ''}`}/>
+      <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`}/>
       <ChatButtonExpanded/>
       <TaskButtonExpanded/>
       <div style={{flex: 1}}/>

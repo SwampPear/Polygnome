@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-
 :root {
   --menu-width-collapsed: 44px;
   --menu-width-expanded: 220px;
@@ -36,24 +34,14 @@
   transition: width var(--anim-fast);
 }
 
-/* menu divider */
-.divider,
-.dividerExpanded {
-  background: var(--gray);
+/* button divider */
+.divider {
+  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
   height: var(--divider-h);
   border-radius: calc(var(--divider-h) / 2);
   margin: 12px 6px;
-  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
   width: calc(var(--menu-width-collapsed) - 16px);
   transition: width var(--anim-fast);
-}
-
-.divider{
-  background: var(--gray);
-}
-
-.dividerExpanded {
-  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
 }
 
 .dividerOpen {
@@ -106,6 +94,19 @@
   padding-left: 12px;
 }
 
+.buttonCmd {
+  display: none;
+}
+
+.buttonExpanded:hover > .buttonCmd {
+  color: var(--lightgray);
+  display: block;
+  font-family: var(--font-poppins);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding-left: 12px;
+}
+
 /* icons / logo */
 .logoWrapper {
   display: flex;
@@ -130,6 +131,7 @@
   border-radius: var(--menu-radius);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* containers */
