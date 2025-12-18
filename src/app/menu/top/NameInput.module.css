@@ -30,6 +30,7 @@
   min-width: 80px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: left var(--anim-fast);
 }
 
 .input:hover {
@@ -38,4 +39,8 @@
 
 .input:focus {
   outline: none;
+}
+
+.inputShifted {
+  left: calc(var(--menu-width-expanded) + (var(--menu-offset) * 2));
 }
