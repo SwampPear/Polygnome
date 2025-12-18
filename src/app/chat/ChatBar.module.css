@@ -1,14 +1,30 @@
+:root {
+  --menu-width-collapsed: 44px;
+  --menu-width-expanded: 220px;
+  --menu-offset: 8px;
+  --menu-radius: 6px;
+  --menu-padding: 2px;
+  --menu-z: 998;
+  --menu-overlay-z: 999;
+  --anim-fast: 0.125s ease-in-out;
+  --anim-med: 0.25s ease-in-out;
+  --btn-offset: 2px;
+  --btn-radius: 6px;
+  --btn-border: 1px;
+  --divider-h: 2px;
+}
+
 .wrapper {
-  border-radius: 6px;
+  border-radius: 8px;
   display: flex;
+  flex-direction: column;
   margin: 0;
   width: 100%;
-  padding: 8px;
+  padding: 16px;
 }
 
 .textarea {
   background: none;
-  border-radius: 6px;
   border: none;
   color: var(--clouddancerwhite);
   font-family: 'DM Sans';
@@ -20,4 +36,45 @@
 
 .textarea:focus {
   outline: none;
+}
+
+.utilityWrapper {
+  display: flex;
+  margin: 8px;
+  height: 28px;
+  width: calc(100% - 16px);
+}
+
+.enterButton {
+  background: var(--dullblack);
+  border: none;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  height: 28px;
+  width: 28px;
+  transition: background var(--anim-fast);
+}
+
+.enterButtonActive {
+  background: var(--clayorange);
+  cursor: pointer;
+}
+
+.enterButtonActive:hover {
+  background: var(--warmapricot);
+}
+
+.enterButtonIcon {
+  color: var(--coolgray);
+  height: 16px;
+  width: 16px;
+  transition: color var(--anim-fast);
+}
+
+.enterButtonIconActive {
+  color: var(--clouddancerwhite);
 }
