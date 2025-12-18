@@ -32,7 +32,7 @@
   flex: 1;
   max-height: 2.5rem;
   resize: none;
-  padding: 8px 12px;
+  padding: 10px 12px;
 }
 
 .textarea:focus {
