@@ -15,8 +15,15 @@
 }
 
 .wrapper {
+  background-color: red;
   display: flex;
   height: 100vh;
   width: 100vw;
   margin-left: calc(var(--menu-width-collapsed) + (var(--menu-offset) * 2));
+  justify-content: center;
+  transition: margin-left var(--anim-fast);
+}
+
+.wrapperShifted {
+  margin-left: calc(var(--menu-width-expanded) + (var(--menu-offset) * 2));
 }
