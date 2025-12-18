@@ -1,0 +1,23 @@
+.wrapper {
+  border-radius: 6px;
+  display: flex;
+  margin: 0;
+  width: 100%;
+  padding: 8px;
+}
+
+.textarea {
+  background: none;
+  border-radius: 6px;
+  border: none;
+  color: var(--clouddancerwhite);
+  font-family: 'DM Sans';
+  font-size: 1rem;
+  flex: 1;
+  resize: none;
+  padding: 8px;
+}
+
+.textarea:focus {
+  outline: none;
+}

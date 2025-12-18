@@ -1,6 +1,7 @@
 'use client'
 
 import { useUIStore } from '@/store/ui.store'
+import ChatBar from './ChatBar'
 import styles from './ChatComposer.module.css'
 
 const ChatComposer = () => {
@@ -8,6 +9,9 @@ const ChatComposer = () => {
   
   return (
     <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
+      <div className={styles.chatWrapper}>
+        <ChatBar/>
+      </div>
     </div>
   )
 }

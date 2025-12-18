@@ -15,7 +15,6 @@
 }
 
 .wrapper {
-  background-color: red;
   display: flex;
   height: 100vh;
   width: 100vw;
@@ -27,3 +26,12 @@
 .wrapperShifted {
   margin-left: calc(var(--menu-width-expanded) + (var(--menu-offset) * 2));
 }
+
+.chatWrapper {
+  display: flex;
+  align-items: flex-end;
+  height: 100vh;
+  padding: 0 0 24px 0;
+  width: 55vw;
+}
+
