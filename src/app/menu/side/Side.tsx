@@ -1,6 +1,7 @@
 'use client'
 import Frosted from '@/components/Frosted'
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
+import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import styles from './Side.module.css'
@@ -72,16 +73,6 @@ interface MenuProps {
 }
 
 const MenuClosed = (props: MenuProps) => {
-  const [init, setInit] = useState<boolean>(false)
-
-  useEffect(() => {
-    if (props.open) {
-      setInit(true)
-    }
-  }, [props])
-
-
-
   return (
     <div className={styles.wrapper}>
       <ToggleMenuButton onClick={props.toggleMenuOnClick}/>
@@ -126,17 +117,14 @@ const MenuOpened = (props: MenuProps) => {
 }
 
 const SideMenu = () => {
-  const [open, setOpen] = useState<boolean>(false)
-
-  const toggleMenuOnClick = () => {
-    setOpen(!open)
-  }
+  const open = useUIStore(s => s.sidebarOpen)
+  const toggleSidebar = useUIStore(s => s.toggleSidebar)
   
   return (
     <>
       <Background open={open}/>
-      <MenuClosed open={open} toggleMenuOnClick={toggleMenuOnClick}/>
-      <MenuOpened open={open} toggleMenuOnClick={toggleMenuOnClick}/>
+      <MenuClosed open={open} toggleMenuOnClick={toggleSidebar}/>
+      <MenuOpened open={open} toggleMenuOnClick={toggleSidebar}/>
     </>
   )
 }
