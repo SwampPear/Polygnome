@@ -30,8 +30,9 @@
   font-family: 'DM Sans';
   font-size: 1rem;
   flex: 1;
+  max-height: 2.5rem;
   resize: none;
-  padding: 8px;
+  padding: 8px 12px;
 }
 
 .textarea:focus {
