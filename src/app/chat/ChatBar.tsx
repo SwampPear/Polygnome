@@ -1,3 +1,4 @@
+'use client'
 import Frosted from '@/components/Frosted'
 import { PaperPlaneIcon } from '@/components/icon/Icon'
 import { useMemo, useState } from 'react'
