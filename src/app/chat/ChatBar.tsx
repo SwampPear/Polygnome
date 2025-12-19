@@ -4,7 +4,9 @@ import { PaperPlaneIcon } from '@/components/icon/Icon'
 import { useMemo, useState } from 'react'
 import styles from './ChatBar.module.css'
 
-const ChatBar = () => {
+const ChatBar = (props: {
+  onChat?: () => void
+}) => {
   const [text, setText] = useState('')
   const hasText = useMemo(() => text.trim().length > 0, [text])
   
