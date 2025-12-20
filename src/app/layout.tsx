@@ -2,7 +2,6 @@ import { AuthProvider } from '@/components/auth/AuthProvider'
 import type { Metadata } from 'next'
 import { DM_Sans, Poppins } from 'next/font/google'
 import './globals.css'
-import Menu from './menu/Menu'
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -31,12 +30,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${dmSans.variable} ${poppins.variable}`}>
         <AuthProvider>
-          <aside>
-            <Menu/>
-          </aside>
-          <main>
-            {children}
-          </main>
+          {children}
         </AuthProvider>
       </body>
     </html>
