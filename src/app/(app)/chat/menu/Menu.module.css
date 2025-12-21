@@ -1,0 +1,40 @@
+:root {
+  --menu-width-collapsed: 44px;
+  --menu-width-expanded: 220px;
+  --menu-offset: 8px;
+  --menu-radius: 6px;
+  --menu-padding: 2px;
+  --menu-z: 998;
+  --menu-overlay-z: 999;
+  --anim-fast: 0.125s ease-in-out;
+  --anim-med: 0.25s ease-in-out;
+  --btn-offset: 2px;
+  --btn-radius: 6px;
+  --btn-border: 1px;
+  --divider-h: 2px;
+}
+
+.wrapper {
+  position: absolute;
+  top: calc(var(--menu-offset) + 4px);
+  right: 10px;
+  height: 28px;
+}
+
+.button {
+  background: var(--clayorange);
+  color: var(--clouddancerwhite);
+  border: none;
+  border-radius: 6px;
+  font-family: 'Poppins';
+  font-size: 0.75rem;
+  font-weight: 500;
+  height: 28px;
+  padding: 0 8px;
+  transition: background var(--anim-fast);
+}
+
+.button:hover {
+  background: var(--warmapricot);
+  cursor: pointer;
+}
