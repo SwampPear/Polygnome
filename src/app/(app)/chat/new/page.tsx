@@ -4,6 +4,7 @@ import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import ChatBar from '../ChatBar'
+import Menu from '../menu/Menu'
 import styles from './page.module.css'
 
 const Page = () => {
@@ -38,16 +39,20 @@ const Page = () => {
   )
 
   return (
-    <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
-      <div className={styles.chatWrapper}>
-        <div className={styles.newToast}>Ask Away</div>
+    <>
+      <Menu/>
+      <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
+        <div className={styles.chatWrapper}>
+          <div className={styles.newToast}>Ask Away</div>
 
-        <ChatBar
-          disabled={isCreating}
-          onSubmit={createThread}
-        />
+          <ChatBar
+            disabled={isCreating}
+            onSubmit={createThread}
+          />
+        </div>
       </div>
-    </div>
+    </>
+    
   )
 }
 
