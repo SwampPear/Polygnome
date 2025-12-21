@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.POLYGNOMIC_API_BASE_URL
+const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
 
 type ApiFetchOptions = Omit<RequestInit, 'headers'> & {
   headers?: Record<string, string>

@@ -1,9 +1,8 @@
 'use client'
 
+import { apiFetch } from '@/lib/api'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
 
 const Page = () => {
   const router = useRouter()
@@ -17,28 +16,15 @@ const Page = () => {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-
-    if (!API_BASE_URL) {
-      setError('Missing NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL')
-      return
-    }
-
     setLoading(true)
+
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+      await apiFetch<null>('/auth/login', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
 
-      if (!res.ok) {
-        const msg = await res.text().catch(() => '')
-        throw new Error(msg || `Login failed (${res.status})`)
-      }
-
-      const next = searchParams.get('next') ?? '/app'
-      router.replace(next)
+      router.replace('/chat/new')
       router.refresh()
     } catch (err: any) {
       setError(err?.message ?? 'Login failed')
@@ -53,16 +39,33 @@ const Page = () => {
       <form onSubmit={onSubmit} style={{ display: 'grid', gap: 10 }}>
         <label style={{ display: 'grid', gap: 6 }}>
           <span>Email</span>
-          <input type='email' value={email} onChange={e => setEmail(e.target.value)} autoComplete='email' required/>
+          <input
+            type='email'
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            autoComplete='email'
+            required
+            disabled={loading}
+          />
         </label>
 
         <label style={{ display: 'grid', gap: 6 }}>
           <span>Password</span>
-          <input type='password' value={password} onChange={e => setPassword(e.target.value)} autoComplete='current-password' required />
+          <input
+            type='password'
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            autoComplete='current-password'
+            required
+            disabled={loading}
+          />
         </label>
+
         <button type='submit' disabled={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
+
+        {error && <div>{error}</div>}
       </form>
     </div>
   )
