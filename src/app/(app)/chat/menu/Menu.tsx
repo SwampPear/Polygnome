@@ -1,11 +1,12 @@
+import Link from 'next/link'
 import styles from './Menu.module.css'
 
 const Menu = () => {
   return (
     <div className={styles.wrapper}>
-      <button className={styles.button}>
+      <Link className={styles.button} href="/login">
         Log In
-      </button>
+      </Link>
     </div>
   )
 }
