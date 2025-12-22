@@ -1,14 +1,11 @@
 import { apiFetch } from '@/lib/api'
 import type { Session } from './types'
 
-// Retrieves current session.
-export async function fetchSession () {
-  return apiFetch<Session>('/auth/session', {
-    method: 'GET'
-  })
-}
+// Fetch the current auth session.
+export const fetchSession: () => Promise<Session> = () =>
+  apiFetch<Session>('/auth/session', { method: 'GET' })
 
-// Unauthenticates the user.
-export async function logout () {
+// Log the user out by invalidating their session on the server.
+export const logout: () => Promise<void> = async () => {
   await apiFetch('/auth/logout', { method: 'POST' })
 }

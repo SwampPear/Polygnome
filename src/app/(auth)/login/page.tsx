@@ -1,6 +1,7 @@
 'use client'
 
 import { apiFetch } from '@/lib/api'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
@@ -67,6 +68,7 @@ const Page = () => {
 
         {error && <div>{error}</div>}
       </form>
+      <div>Don't have an account? <Link href="/signup">Sign up</Link></div>
     </div>
   )
 }
