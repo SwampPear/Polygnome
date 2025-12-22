@@ -21,7 +21,7 @@ const Page = () => {
       try {
         const res: any = await apiFetch<any>('/chat/thread', { 
           method: 'POST',
-          body: JSON.stringify({ initialMessage })
+          body: JSON.stringify({ message: initialMessage })
         })
 
         router.push(`/chat/${res.id}`)
