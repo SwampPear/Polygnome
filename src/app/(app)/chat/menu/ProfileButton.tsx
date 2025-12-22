@@ -18,7 +18,7 @@ const ProfileButton = () => {
 
     logout()
 
-    //window.location.href = '/login'
+    window.location.href = '/login'
   }
 
   return (

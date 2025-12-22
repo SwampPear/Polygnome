@@ -5,20 +5,20 @@ import Link from 'next/link';
 import styles from './Menu.module.css';
 import ProfileButton from './ProfileButton';
 
+const LoginButton = () => {
+  return (
+    <Link className={styles.button} href='/login'>
+      Log In
+    </Link>
+  )
+}
+
 const Menu = () => {
-  const { status, session } = useAuth()
-  if (status === 'loading') return null
+  const { session } = useAuth()
 
   return (
     <div className={styles.wrapper}>
-      {session?.user ? (
-          <ProfileButton/>
-        ) : (
-          <Link className={styles.button} href='/login'>
-            Log In
-          </Link>
-        )
-      }
+      {session?.user ? <ProfileButton/> : <LoginButton/>}
     </div>
   )
 }

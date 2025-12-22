@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFetch } from '@/lib/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
@@ -18,19 +19,15 @@ const Page = () => {
       setIsCreating(true)
 
       try {
-        const res = await fetch('/api/chat/threads', {
+        const res: any = await apiFetch<any>('/chat/thread', { 
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ initialMessage })
         })
 
-        if (!res.ok) {
-          const text = await res.text().catch(() => '')
-          throw new Error(text || `Failed to create thread (${res.status})`)
-        }
-
-        const data: { slug: string } = await res.json()
-        router.push(`/chat/${data.slug}`)
+        router.push(`/chat/${res.id}`)
+      } catch (err: any) {
+        //setError(err?.message ?? 'Login failed')
+        alert(err)
       } finally {
         setIsCreating(false)
       }
