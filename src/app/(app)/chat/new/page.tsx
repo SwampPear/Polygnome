@@ -19,7 +19,7 @@ const Page = () => {
       setIsCreating(true)
 
       try {
-        const res: any = await apiFetch<any>('/chat/thread', { 
+        const res: any = await apiFetch<any>('/thread', { 
           method: 'POST',
           body: JSON.stringify({ message: initialMessage })
         })
