@@ -33,7 +33,7 @@ const Page = () => {
       })
 
       // mimic login page behavior: after signup, route into app
-      router.replace('/chat/new')
+      router.replace('/thread/new')
       router.refresh()
     } catch (err: any) {
       setError(err?.message ?? 'Signup failed')

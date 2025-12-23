@@ -24,7 +24,7 @@ const Page = () => {
           body: JSON.stringify({ message: initialMessage })
         })
 
-        router.push(`/chat/${res.id}`)
+        router.push(`/thread/${res.thread.id}`)
       } catch (err: any) {
         //setError(err?.message ?? 'Login failed')
         alert(err)

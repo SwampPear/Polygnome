@@ -25,7 +25,7 @@ const Page = () => {
         body: JSON.stringify({ email, password })
       })
 
-      router.replace('/chat/new')
+      router.replace('/thread/new')
       router.refresh()
     } catch (err: any) {
       setError(err?.message ?? 'Login failed')
