@@ -11,15 +11,31 @@ const ChatBar = (props: {
   const [text, setText] = useState('')
   const hasText = useMemo(() => text.trim().length > 0, [text])
 
-  const onClick = useCallback(
+  const onKeyUp = useCallback(
+    async (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key == 'Enter') {
+        if (!e.shiftKey) {
+          e.preventDefault()
+          
+          if (!hasText) return
+  
+          const value = text
+          setText('')
+      
+          props.onSubmit?.(value)
+        }
+      }
+    },
+    [text, hasText, props]
+  )
+
+  const onSubmit = useCallback(
     async () => {
       if (!hasText) return
         
       setText('')
   
-      if (props.onSubmit) {
-        props.onSubmit(text)
-      }
+      props.onSubmit?.(text)
     },
     [text, hasText]
   )
@@ -32,6 +48,7 @@ const ChatBar = (props: {
           spellCheck={false}
           placeholder="What's up?"
           value={text}
+          onKeyUp={onKeyUp}
           onChange={(e) => setText(e.target.value)}
           disabled={props.disabled}
         ></textarea>
@@ -39,7 +56,7 @@ const ChatBar = (props: {
           <div style={{flex: 1}}/>
           <button 
             className={`${styles.enterButton} ${hasText ? styles.enterButtonActive : ''}`}
-            onClick={onClick}
+            onClick={onSubmit}
           >
             <PaperPlaneIcon className={`${styles.enterButtonIcon} ${hasText ? styles.enterButtonIconActive : ''}`}/>
           </button>
