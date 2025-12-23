@@ -26,7 +26,6 @@ const Page = () => {
 
         router.push(`/thread/${res.thread.id}`)
       } catch (err: any) {
-        //setError(err?.message ?? 'Login failed')
         alert(err)
       } finally {
         setIsCreating(false)
