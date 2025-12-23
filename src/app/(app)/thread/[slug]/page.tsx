@@ -40,15 +40,14 @@ const Page = () => {
       setStatus('loading')
 
       try {
-        alert('s')
-        const res: any = await apiFetch<any>(`/thread/${threadId}/messages`, { method: 'GET' })
+        alert(threadId)
+        const res: any = await apiFetch<any>(`/thread/${threadId}/events`, { method: 'GET' })
 
-        const data = (await res.json()) as GetMessagesResponse
-        alert(JSON.stringify(data))
-        setEvents(Array.isArray(data.events) ? data.events : [])
+        alert(JSON.stringify(res))
+        setEvents(Array.isArray(res.events) ? res.events : [])
         setStatus('idle')
       } catch (err: any){
-        alert(JSON.stringify(err))
+        alert(err)
         setStatus('error')
       }
     }
