@@ -1,13 +1,13 @@
 'use client'
 
-import Frosted from '@/components/Frosted'
-import { apiFetch } from '@/lib/api'
+import AuthMenu from '@/components/layout/menu/AuthMenu'
+import Frosted from '@/components/ui/Frosted'
+import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ChatBar from '../../../../components/chat/ChatBar'
 import NameInput from '../../menu/NameInput'
-import ChatBar from '../ChatBar'
-import Menu from '../menu/Menu'
 import styles from './page.module.css'
 
 type EventRole = 'user' | 'assistant' | 'system'
@@ -72,8 +72,8 @@ const ChatPage = (props: { children: React.ReactNode }) => {
 
   return (
     <>
-      <Menu />
-      <NameInput />
+      <AuthMenu/>
+      <NameInput/>
       <div className={`${styles.container} ${open ? styles.containerOpen : ''}`}>
         <div className={styles.innerContainer}>{props.children}</div>
       </div>

@@ -5,11 +5,7 @@ interface IFrostedProps {
 }
 
 const Frosted = (props: IFrostedProps) => {
-  return (
-    <div className={styles.wrapper}>
-      {props.children ?? ''}
-    </div>
-  )
+  return <div className={styles.wrapper}>{props.children}</div>
 }
 
 export default Frosted

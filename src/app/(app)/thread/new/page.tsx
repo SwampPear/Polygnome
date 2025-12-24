@@ -1,11 +1,11 @@
 'use client'
 
-import { apiFetch } from '@/lib/api'
+import AuthMenu from '@/components/layout/menu/AuthMenu'
+import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
-import ChatBar from '../ChatBar'
-import Menu from '../menu/Menu'
+import ChatBar from '../../../../components/chat/ChatBar'
 import styles from './page.module.css'
 
 const Page = () => {
@@ -36,7 +36,7 @@ const Page = () => {
 
   return (
     <>
-      <Menu/>
+      <AuthMenu/>
       <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
         <div className={styles.chatWrapper}>
           <div className={styles.newToast}>Ask Away</div>

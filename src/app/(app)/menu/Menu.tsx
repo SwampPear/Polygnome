@@ -1,8 +1,8 @@
 'use client'
 
-import Frosted from '@/components/Frosted'
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
-import { apiFetch } from '@/lib/api'
+import Frosted from '@/components/ui/Frosted'
+import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'

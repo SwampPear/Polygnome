@@ -15,12 +15,12 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-export function AuthProvider ({ children }: { children: React.ReactNode }) {
+// Injects auth context into frotend.
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [session, setSession] = useState<Session | null>(null)
-
-  // prevents out-of-order refresh calls from stomping newer state
-  const refreshIdRef = useRef(0)
+  
+  const refreshIdRef = useRef(0) // prevents out-of-order refresh calls from stomping newer state
 
   const refresh = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent ?? false
@@ -29,8 +29,6 @@ export function AuthProvider ({ children }: { children: React.ReactNode }) {
     if (!silent) setStatus('loading')
 
     try {
-      // IMPORTANT: fetchSession should use apiFetch(), which now auto-refreshes on 401.
-      // So if the access token is expired but refresh is valid, this should still succeed.
       const s = await fetchSession()
 
       // ignore stale refresh responses
@@ -41,8 +39,7 @@ export function AuthProvider ({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       if (myId !== refreshIdRef.current) return
 
-      // If apiFetch auto-refresh failed, session endpoint will still end up 401.
-      // Treat that as a real guest state.
+      // if apiFetch auto-refresh failed, session endpoint will still end up 401
       if (err?.status === 401) {
         setSession(null)
         setStatus('guest')
@@ -68,7 +65,7 @@ export function AuthProvider ({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    // On first mount, do a normal (non-silent) refresh.
+    // on first mount, do a normal (non-silent) refresh.
     refresh({ silent: false })
   }, [refresh])
 
@@ -86,8 +83,10 @@ export function AuthProvider ({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function useAuth () {
+// Hook for auth context.
+export const useAuth = () => {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within <AuthProvider>')
+
   return ctx
 }

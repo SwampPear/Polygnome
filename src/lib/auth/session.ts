@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api'
+import { apiFetch } from '@/lib/api/api'
 import type { Session } from './types'
 
 // Fetch the current auth session.

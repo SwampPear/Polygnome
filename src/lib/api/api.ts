@@ -1,8 +1,8 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
-
 type ApiFetchOptions = Omit<RequestInit, 'headers'> & {
   headers?: Record<string, string>
 }
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
 
 // Standardized fetch wrapper for our API.
 export async function apiFetch<T> (path: string, opts: ApiFetchOptions = {}): Promise<T> {
@@ -10,9 +10,9 @@ export async function apiFetch<T> (path: string, opts: ApiFetchOptions = {}): Pr
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...opts,
-    credentials: 'include', // critical for cookie sessions (especially cross-origin)
+    credentials: 'include',
     headers: {
-      'Content-Type': 'application/json', // standard format is JSON
+      'Content-Type': 'application/json',
       ...(opts.headers ?? {})
     }
   })

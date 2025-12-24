@@ -22,15 +22,15 @@
   outline: none;
 }
 
-.utilityWrapper {
+.controlsWrapper {
   display: flex;
   margin: 8px;
   height: 28px;
   width: calc(100% - 16px);
 }
 
-.enterButton {
-  background: var(--dullblack);
+.sendButtonInactive,
+.sendButtonActive {
   border: none;
   border-radius: 6px;
   display: flex;
@@ -43,22 +43,30 @@
   transition: background var(--anim-fast);
 }
 
-.enterButtonActive {
+.sendButtonInactive {
+  background: var(--dullblack);
+}
+
+.sendButtonActive {
   background: var(--clayorange);
   cursor: pointer;
 }
 
-.enterButtonActive:hover {
+.sendButtonActive:hover {
   background: var(--warmapricot);
 }
 
-.enterButtonIcon {
-  color: var(--coolgray);
+.sendButtonIconInactive,
+.sendButtonIconActive {
   height: 16px;
   width: 16px;
   transition: color var(--anim-fast);
 }
 
-.enterButtonIconActive {
+.sendButtonIconInactive {
+  color: var(--coolgray);
+}
+
+.sendButtonIconActive {
   color: var(--clouddancerwhite);
 }
