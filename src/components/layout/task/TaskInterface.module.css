@@ -12,6 +12,8 @@
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none; /* critical for trackpad/pinch + pointer events */
+  overscroll-behavior: contain; /* prevent scroll chaining to body */
 }
 
 .svg circle {
