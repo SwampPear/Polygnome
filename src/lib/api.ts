@@ -19,13 +19,5 @@ export async function apiFetch<T> (path: string, opts: ApiFetchOptions = {}): Pr
 
   if (res.status === 204) return null as T
 
-  // best-effort response body for debugging
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw Object.assign(new Error(`API ${res.status}: ${text || res.statusText}`), {
-      status: res.status
-    })
-  }
-
   return (await res.json()) as T
 }
