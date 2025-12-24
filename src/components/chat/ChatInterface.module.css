@@ -1,0 +1,78 @@
+.gutter {
+  height: calc(100vh - 24px);
+  width: 48px;
+}
+
+.chatWrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1;
+  width: inherit;
+  min-height: 0;
+}
+
+.chatContainer {
+  display: flex;
+  flex: 1;
+  overflow-y: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  position: relative;
+  width: inherit;
+  padding: 48px 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.chatContainer::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.fadeBefore {
+  position: fixed;
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(18, 17, 17, 1) 0%,
+    rgba(18, 17, 17, 1) 50%,
+    rgba(18, 17, 17, 0) 100%
+  );
+  height: 64px;
+  width: inherit;
+  z-index: 9999;
+}
+
+.fadeAfter {
+  width: inherit;
+  height: 48px;
+  pointer-events: none;
+  z-index: 9999;
+  margin-top: -48px;
+  background: linear-gradient(
+    to top,
+    rgba(18, 17, 17, 1) 0%,
+    rgba(18, 17, 17, 1) 10%,
+    rgba(18, 17, 17, 0) 100%
+  );
+}
+
+.messageWrapper,
+.messageWrapperUser {
+  display: flex;
+  margin-bottom: 16;
+  justify-content: flex-start;
+}
+
+.messageWrapperUser {
+  justify-content: flex-end;
+}
+
+.message {
+  border-radius: 8px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  width: fit-content;
+  max-width: 720;
+}

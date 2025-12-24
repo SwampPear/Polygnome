@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import styles from './Menu.module.css'
+import styles from './SideMenu.module.css'
 
 type Thread = {
   id: string
@@ -187,7 +187,7 @@ const MenuOpened = (props: MenuProps) => {
   )
 }
 
-const Menu = () => {
+const SideMenu = () => {
   const open = useUIStore(s => s.sidebarOpen)
   const toggleSidebar = useUIStore(s => s.toggleSidebar)
 
@@ -200,4 +200,4 @@ const Menu = () => {
   )
 }
 
-export default Menu
+export default SideMenu

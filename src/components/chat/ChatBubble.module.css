@@ -1,0 +1,22 @@
+.wrapper,
+.wrapperUser {
+  display: flex;
+  margin-bottom: 16;
+  justify-content: flex-start;
+}
+
+.wrapperUser {
+  justify-content: flex-end;
+}
+
+.content {
+  border-radius: 8px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  width: fit-content;
+  max-width: 720;
+}
+
+.innerContent {
+  margin: 6px 8px;
+}
