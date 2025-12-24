@@ -60,7 +60,7 @@ const Bubble = ({ e }: { e: ThreadEvent }) => {
   )
 }
 
-// Message bubble displayed after event completion.
+// Message bubble displayed while streaming.
 const PendingBubble = ({ p }: { p: PendingAssistant }) => {
   return (
     <div className={styles.messageWrapper}>
@@ -123,6 +123,7 @@ const Page = () => {
     const load = async () => {
       setStatus('loading')
       try {
+        // NOTE: should be /events (plural) if you followed the router earlier
         const res = await apiFetch<GetEventsResponse>(`/thread/${threadId}/event`, { method: 'GET' })
         setEvents(Array.isArray(res.events) ? res.events : [])
         setPendingAssistant(null)
@@ -141,10 +142,10 @@ const Page = () => {
 
   const startLLMStream = async (modelMessages: { role: string; content: string }[]) => {
     stopLLMStream()
-  
+
     const ac = new AbortController()
     abortRef.current = ac
-  
+
     pendingContentRef.current = ''
     setPendingAssistant({
       tempId: `tmp_${Date.now()}`,
@@ -153,8 +154,7 @@ const Page = () => {
       status: 'streaming'
     })
     scrollToBottom()
-  
-    // apiFetch is for JSON responses. Streaming needs the raw Response/body.
+
     const res = await fetch('http://127.0.0.1:4000/api/v1/llm/chat/stream', {
       method: 'POST',
       credentials: 'include',
@@ -166,38 +166,36 @@ const Page = () => {
         messages: modelMessages
       })
     })
-  
+
     if (!res.ok || !res.body) {
       const text = await res.text().catch(() => '')
       setPendingAssistant(prev =>
-        prev
-          ? { ...prev, status: 'error', content: text || `Stream failed (${res.status}).` }
-          : null
+        prev ? { ...prev, status: 'error', content: text || `Stream failed (${res.status}).` } : null
       )
       return
     }
-  
+
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
-  
+
     try {
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
-  
+
         buffer += decoder.decode(value, { stream: true })
         buffer = buffer.replaceAll('\r\n', '\n')
-  
+
         let nl = buffer.indexOf('\n')
         while (nl !== -1) {
           const rawLine = buffer.slice(0, nl)
           buffer = buffer.slice(nl + 1)
           nl = buffer.indexOf('\n')
-  
+
           const line = rawLine.trim()
           if (!line) continue
-  
+
           let msg: NDJSONChunk
           try {
             msg = JSON.parse(line)
@@ -205,31 +203,37 @@ const Page = () => {
             console.error('Bad NDJSON line:', line)
             continue
           }
-  
+
           if (msg.type === 'delta') {
             pendingContentRef.current += msg.delta ?? ''
             setPendingAssistant(prev => {
               const next =
-                prev ?? ({ tempId: `tmp_${Date.now()}`, role: 'assistant', content: '', status: 'streaming' } as const)
+                prev ??
+                ({ tempId: `tmp_${Date.now()}`, role: 'assistant', content: '', status: 'streaming' } as const)
               return { ...next, content: pendingContentRef.current, status: 'streaming' }
             })
             scrollToBottom()
             continue
           }
-  
+
           if (msg.type === 'error') {
             setPendingAssistant(prev =>
               prev
                 ? { ...prev, status: 'error', content: msg.error ?? 'Something went wrong.' }
-                : { tempId: `tmp_${Date.now()}`, role: 'assistant', content: msg.error ?? 'Something went wrong.', status: 'error' }
+                : {
+                    tempId: `tmp_${Date.now()}`,
+                    role: 'assistant',
+                    content: msg.error ?? 'Something went wrong.',
+                    status: 'error'
+                  }
             )
             continue
           }
-  
+
           if (msg.type === 'done') {
             stopLLMStream()
             scrollToBottom()
-            continue
+            return
           }
         }
       }
@@ -237,7 +241,6 @@ const Page = () => {
       // aborted or network error
     }
   }
-  
 
   const sendMessage = async (text: string) => {
     if (!threadId) return
@@ -245,18 +248,17 @@ const Page = () => {
     if (!content) return
 
     try {
-      // NOTE: this endpoint must exist server-side:
-      // POST /api/v1/thread/:threadId/messages { content: string }
-      const created = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+      // 1) persist user message
+      const createdUser = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
         method: 'POST',
         body: JSON.stringify({ content })
       })
 
-      setEvents(prev => [...prev, created])
+      setEvents(prev => [...prev, createdUser])
       scrollToBottom()
 
-      // build chat history for the model
-      const modelMessages = [...events, created]
+      // 2) build chat history for model
+      const modelMessages = [...events, createdUser]
         .filter(e => e.type === 'message' && e.content)
         .slice()
         .sort((a, b) => a.seq - b.seq)
@@ -265,28 +267,30 @@ const Page = () => {
           content: e.content ?? ''
         }))
 
+      // 3) stream assistant response
       await startLLMStream(modelMessages)
 
-      // OPTIONAL (recommended): persist assistant message after done.
-      // Requires backend endpoint that creates an assistant message event.
-      // If you have it, uncomment:
-      //
-      // const assistantText = pendingContentRef.current.trim()
-      // if (assistantText) {
-      //   const assistantEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/messages`, {
-      //     method: 'POST',
-      //     body: JSON.stringify({ content: assistantText, role: 'assistant' })
-      //   })
-      //   setEvents(prev => [...prev, assistantEvent])
-      //   setPendingAssistant(null)
-      // }
+      // 4) persist assistant message once streaming finishes
+      const assistantText = pendingContentRef.current.trim()
+      if (assistantText) {
+        const createdAssistant = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+          method: 'POST',
+          body: JSON.stringify({ content: assistantText, role: 'assistant' })
+        })
 
+        setEvents(prev => [...prev, createdAssistant])
+        setPendingAssistant(null)
+        pendingContentRef.current = ''
+        scrollToBottom()
+      } else {
+        // no content produced; clear pending bubble
+        setPendingAssistant(null)
+      }
     } catch (err: any) {
-      alert(err)
       setPendingAssistant({
         tempId: `tmp_${Date.now()}`,
         role: 'assistant',
-        content: JSON.stringify(err),
+        content: err?.message ?? 'Failed to send message.',
         status: 'error'
       })
     }
