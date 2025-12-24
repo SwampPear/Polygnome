@@ -1,8 +1,16 @@
-import TaskComposer from '../TaskComposer'
+'use client'
+
+import AuthMenu from '@/components/layout/menu/AuthMenu'
+import NameInput from '@/components/layout/menu/NameInput'
+import TaskInterface from '@/components/layout/task/TaskInterface'
 
 const Page = () => {
   return (
-    <TaskComposer/>
+    <>
+      <AuthMenu/>
+      <NameInput/>
+      <TaskInterface/>
+    </>
   )
 }
 

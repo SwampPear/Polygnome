@@ -1,26 +1,5 @@
-import styles from './TaskComposer.module.css'
-
-// Bounds of an object in canvas units.
-export type Bounds = {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
-// Node on the object graph.
-type NodeType = 'input' | 'process' | 'output'
-export interface Node {
-  id: string
-  type: NodeType
-  bounds: Bounds
-}
-
-// Edge on the object graph.
-export interface Edge {
-  a: Node
-  b: Node
-}
+import { Bounds, Node } from '@/lib/task/types'
+import styles from './TaskInterface.module.css'
 
 // Calculates transform of a node object.
 const calcTransform = (rule: number, offset: number, pad: number, bounds: Bounds) => {
