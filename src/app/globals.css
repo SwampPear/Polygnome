@@ -5,6 +5,20 @@
   --clayorange: #bf6f52;
   --dullblack: #373A36;
   --warmapricot: #EB9770;
+
+  --menu-width-collapsed: 44px;
+  --menu-width-expanded: 220px;
+  --menu-offset: 8px;
+  --menu-radius: 6px;
+  --menu-padding: 2px;
+  --menu-z: 998;
+  --menu-overlay-z: 999;
+  --anim-fast: 0.125s ease-in-out;
+  --anim-med: 0.25s ease-in-out;
+  --btn-offset: 2px;
+  --btn-radius: 6px;
+  --btn-border: 1px;
+  --divider-h: 2px;
 }
 
 html,
