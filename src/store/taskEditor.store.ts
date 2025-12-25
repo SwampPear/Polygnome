@@ -1,29 +1,71 @@
-import { Edge, Node } from '@/lib/task/types'
 import { create } from 'zustand'
 
-type Viewport = { x: number, y: number, zoom: number }
+export type Bounds = {
+  x: number
+  y: number
+  w: number
+  h: number
+}
 
-// For task editor page.
+export type NodeType = 'input' | 'process' | 'output'
+
+export interface Node {
+  id: string
+  type: NodeType
+  bounds: Bounds
+}
+
+export interface Edge {
+  a: Node
+  b: Node
+}
+
+export type Viewport = {
+  x: number
+  y: number
+  zoom: number
+}
+
 type TaskEditorState = {
   nodes: Node[]
   edges: Edge[]
   viewport: Viewport
+
   setViewport: (next: Viewport | ((v: Viewport) => Viewport)) => void
+
+  addNode: (opts?: {
+    type?: NodeType
+    bounds?: Partial<Bounds>
+    at?: { x: number, y: number } // world coords, convenience
+  }) => void
 }
 
-export const useTaskEditorStore = create<TaskEditorState>((set) => ({
-  nodes: [
-    /*{
-      id: "a",
-      type: "input",
-      bounds: {x: 14, y: 14, w: 4, h: 2}
-    }*/
-  ],
+const newId = () => crypto.randomUUID()
+
+export const useTaskEditorStore = create<TaskEditorState>(set => ({
+  nodes: [],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
 
   setViewport: next =>
     set(s => ({
       viewport: typeof next === 'function' ? next(s.viewport) : next
-    }))
+    })),
+
+  addNode: opts =>
+    set(s => {
+      const w = opts?.bounds?.w ?? 220
+      const h = opts?.bounds?.h ?? 120
+
+      const x = opts?.at?.x ?? opts?.bounds?.x ?? 200
+      const y = opts?.at?.y ?? opts?.bounds?.y ?? 200
+
+      const node: Node = {
+        id: newId(),
+        type: opts?.type ?? 'process',
+        bounds: { x, y, w, h }
+      }
+
+      return { nodes: [...s.nodes, node] }
+    })
 }))

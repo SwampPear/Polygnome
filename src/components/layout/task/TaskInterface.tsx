@@ -3,21 +3,32 @@
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './TaskInterface.module.css'
-import NodeElement from './TaskNode'
+import TaskNode from './TaskNode'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
-// World bounds in "canvas units"
+// Must match your TaskNode ruler system
+const RULE = 20
+
+// World bounds in grid units (not px)
 const WORLD = {
   minX: 0,
   minY: 0,
-  width: 4000,
-  height: 3000
+  width: 200, // 200 * 20 = 4000px
+  height: 150 // 150 * 20 = 3000px
 }
 
 const ZOOM = {
   min: 0.5,
   max: 2.5
+}
+
+type DragState = {
+  pointerId: number
+  px: number
+  py: number
+  startX: number
+  startY: number
 }
 
 const TaskInterface = () => {
@@ -26,13 +37,13 @@ const TaskInterface = () => {
   const setViewport = useTaskEditorStore(s => s.setViewport)
 
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const [drag, setDrag] = useState<null | { px: number, py: number, startX: number, startY: number }>(null)
+  const [drag, setDrag] = useState<DragState | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
   // Track svg size so clamps are correct
   useEffect(() => {
-    if (!svgRef.current) return
     const el = svgRef.current
+    if (!el) return
 
     const update = () => {
       const r = el.getBoundingClientRect()
@@ -46,21 +57,45 @@ const TaskInterface = () => {
     return () => ro.disconnect()
   }, [])
 
+  // Prevent body/page from intercepting wheel over the canvas
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+
+    const prevent = (e: WheelEvent) => e.preventDefault()
+    el.addEventListener('wheel', prevent, { passive: false })
+    return () => el.removeEventListener('wheel', prevent as any)
+  }, [])
+
   const clampViewport = useMemo(() => {
     return (x: number, y: number, zoom: number) => {
-      // visible area in world units
-      const viewW = size.w / zoom
-      const viewH = size.h / zoom
+      if (!size.w || !size.h) return { x, y, zoom }
 
-      // if viewport bigger than world, center the world
-      const worldW = WORLD.width
-      const worldH = WORLD.height
+      const worldWpx = WORLD.width * RULE
+      const worldHpx = WORLD.height * RULE
 
-      const minTx = viewW >= worldW ? (size.w - worldW * zoom) / 2 : size.w - (WORLD.minX + worldW) * zoom
-      const maxTx = viewW >= worldW ? (size.w - worldW * zoom) / 2 : -WORLD.minX * zoom
+      const viewWpx = size.w / zoom
+      const viewHpx = size.h / zoom
 
-      const minTy = viewH >= worldH ? (size.h - worldH * zoom) / 2 : size.h - (WORLD.minY + worldH) * zoom
-      const maxTy = viewH >= worldH ? (size.h - worldH * zoom) / 2 : -WORLD.minY * zoom
+      const minTx =
+        viewWpx >= worldWpx
+          ? (size.w - worldWpx * zoom) / 2
+          : size.w - (WORLD.minX * RULE + worldWpx) * zoom
+
+      const maxTx =
+        viewWpx >= worldWpx
+          ? (size.w - worldWpx * zoom) / 2
+          : -(WORLD.minX * RULE) * zoom
+
+      const minTy =
+        viewHpx >= worldHpx
+          ? (size.h - worldHpx * zoom) / 2
+          : size.h - (WORLD.minY * RULE + worldHpx) * zoom
+
+      const maxTy =
+        viewHpx >= worldHpx
+          ? (size.h - worldHpx * zoom) / 2
+          : -(WORLD.minY * RULE) * zoom
 
       return {
         x: clamp(x, minTx, maxTx),
@@ -70,11 +105,27 @@ const TaskInterface = () => {
     }
   }, [size.w, size.h])
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  // Re-clamp whenever size changes
+  useEffect(() => {
+    if (!size.w || !size.h) return
+    const next = clampViewport(viewport.x, viewport.y, viewport.zoom)
+    setViewport(v => ({ ...v, ...next }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h])
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+
+    // Pan only if clicking background (rect) or empty svg
+    const t = e.target as HTMLElement
+    const isBackground = t.dataset?.bg === '1'
+    const isSvg = e.target === e.currentTarget
+    if (!isBackground && !isSvg) return
+
+    e.currentTarget.setPointerCapture(e.pointerId)
 
     setDrag({
+      pointerId: e.pointerId,
       px: e.clientX,
       py: e.clientY,
       startX: viewport.x,
@@ -82,8 +133,10 @@ const TaskInterface = () => {
     })
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!drag) return
+    if (e.pointerId !== drag.pointerId) return
+
     const dx = e.clientX - drag.px
     const dy = e.clientY - drag.py
 
@@ -93,17 +146,21 @@ const TaskInterface = () => {
     })
   }
 
-  const onPointerUp = (e: React.PointerEvent) => {
+  const endDrag = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!drag) return
+    if (e.pointerId !== drag.pointerId) return
+
     try {
-      ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+      e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {}
+
     setDrag(null)
   }
 
-  const onWheel = (e: React.WheelEvent) => {
+  const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault()
     if (!svgRef.current) return
+    if (!size.w || !size.h) return
 
     const rect = svgRef.current.getBoundingClientRect()
     const mx = e.clientX - rect.left
@@ -112,20 +169,16 @@ const TaskInterface = () => {
     const direction = e.deltaY > 0 ? 0.9 : 1.1
     const nextZoom = clamp(viewport.zoom * direction, ZOOM.min, ZOOM.max)
 
-    // world point under cursor before zoom
+    // World (px) under cursor before zoom
     const wx = (mx - viewport.x) / viewport.zoom
     const wy = (my - viewport.y) / viewport.zoom
 
-    // new translate to keep cursor anchored
+    // Translate so that point stays under cursor after zoom
     const nextX = mx - wx * nextZoom
     const nextY = my - wy * nextZoom
 
     const next = clampViewport(nextX, nextY, nextZoom)
-
-    setViewport(v => ({
-      ...v,
-      ...next
-    }))
+    setViewport(v => ({ ...v, ...next }))
   }
 
   return (
@@ -137,27 +190,31 @@ const TaskInterface = () => {
         aria-hidden="true"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerLeave={endDrag}
         onWheel={onWheel}
       >
         <defs>
-          <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
-            <circle cx="10" cy="10" r="1.25" />
+          <pattern id="dots" width={RULE} height={RULE} patternUnits="userSpaceOnUse">
+            <circle cx={RULE / 2} cy={RULE / 2} r={1.25} />
           </pattern>
         </defs>
 
         <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}>
-          {/* background fills the bounded world and scales with zoom */}
+          {/* Background MUST receive pointer events to allow panning */}
           <rect
-            x={WORLD.minX}
-            y={WORLD.minY}
-            width={WORLD.width}
-            height={WORLD.height}
+            data-bg="1"
+            x={WORLD.minX * RULE}
+            y={WORLD.minY * RULE}
+            width={WORLD.width * RULE}
+            height={WORLD.height * RULE}
             fill="url(#dots)"
           />
 
-          {nodes.map(node => <NodeElement key={node.id} node={node} />)}
+          {nodes.map(node => (
+            <TaskNode key={node.id} node={node} />
+          ))}
         </g>
       </svg>
     </div>
