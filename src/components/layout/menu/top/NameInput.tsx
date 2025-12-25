@@ -10,8 +10,8 @@ const NameInput = () => {
   const open = useUIStore(s => s.sidebarOpen)
   const [value, setValue] = useState('Untitled')
 
-  const minCh = 8
-  const maxCh = 48
+  const minCh = 7
+  const maxCh = 32
 
   const width = useMemo(() => {
     const ch = clamp(value.length + 1, minCh, maxCh)
@@ -23,7 +23,7 @@ const NameInput = () => {
       className={`${styles.input} ${open ? styles.inputShifted : ''}`}
       value={value}
       onChange={e => setValue(e.target.value)}
-      style={{ width, maxWidth: '148px' }}
+      style={{ width, maxWidth: '160px' }}
     />
   )
 }

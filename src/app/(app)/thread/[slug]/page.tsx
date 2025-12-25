@@ -2,7 +2,7 @@
 
 import ChatInterface from '@/components/chat/ChatInterface'
 import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
-import SaveMenu from '@/components/layout/menu/save/SaveMenu'
+import SaveMenu from '@/components/layout/menu/top/SaveMenu'
 import { useUIStore } from '@/store/ui.store'
 import styles from './page.module.css'
 

@@ -9,8 +9,8 @@
 .avatar {
   background: beige; /* TODO: change to load in image */
   border-radius: 50%;
-  height: 28px;
-  width: 28px;
+  height: 24px;
+  width: 24px;
   margin: 0 6px 0 0;
 }
 

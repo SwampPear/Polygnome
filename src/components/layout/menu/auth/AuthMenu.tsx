@@ -5,11 +5,11 @@ import Link from 'next/link'
 import styles from './AuthMenu.module.css'
 import ProfileButton from './ProfileButton'
 
-const AuthMenu = () => {
+const AuthMenu = (props: { absolute: boolean }) => {
   const { session } = useAuth()
 
   return (
-    <div className={styles.wrapper}>
+    <div className={props.absolute ? styles.wrapperAbsolute : styles.wrapper}>
       {session?.user ? (
         <ProfileButton/> 
       ) : ( 

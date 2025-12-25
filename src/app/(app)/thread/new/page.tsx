@@ -36,7 +36,7 @@ const Page = () => {
 
   return (
     <>
-      <AuthMenu/>
+      <AuthMenu absolute/>
       <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
         <div className={styles.chatWrapper}>
           <div className={styles.newToast}>Ask Away</div>

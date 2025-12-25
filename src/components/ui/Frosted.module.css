@@ -8,4 +8,5 @@
   flex: 1;
   justify-content: inherit;
   flex-direction: inherit;
+  height: inherit;
 }

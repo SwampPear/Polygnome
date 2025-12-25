@@ -1,0 +1,10 @@
+.wrapper {
+  border-radius: var(--menu-radius);
+  flex: 1;
+  padding: 4px;
+  margin-right: 12px;
+}
+
+.container {
+  height: 28px;;
+}
