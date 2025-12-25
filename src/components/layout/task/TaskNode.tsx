@@ -10,42 +10,38 @@ const OFFSET = 10
 const PAD = 4
 const RADIUS = 4
 
-// Calculates transform of a node object.
+const RESIZE_HIT_PX = 16
+
 const calcTransform = (rule: number, offset: number, pad: number, bounds: Bounds) => {
   const x = (bounds.x * rule) - pad
   const y = (bounds.y * rule) - offset - pad
   return `translate(${x}, ${y})`
 }
 
-// Calculates width of a node object.
 const calcWidth = (rule: number, pad: number, bounds: Bounds) => (bounds.w * rule) + (pad * 2)
-
-// Calculates height of a node object.
 const calcHeight = (rule: number, pad: number, bounds: Bounds) => (bounds.h * rule) + (pad * 2)
 
-// Calculates path for side stripe on node object
 const calcSideStripePath = (rule: number, pad: number, r: number, bounds: Bounds) => {
   const h = calcHeight(rule, pad, bounds)
   return `M 0 ${r} Q 0 0 ${r} 0 H ${r} V ${h} Q 0 ${h} 0 ${h - r} H 0 Z`
 }
 
-type DragState = {
+type PointerState = {
   pointerId: number
   sx: number
   sy: number
   startBounds: Bounds
 }
 
-const BaseNode = (props: {
-  node: Node
-  children?: React.ReactNode
-}) => {
+const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   const { node } = props
 
   const viewport = useTaskEditorStore(s => s.viewport)
   const moveNode = useTaskEditorStore(s => s.moveNode)
+  const resizeNode = useTaskEditorStore(s => s.resizeNode)
 
-  const [drag, setDrag] = useState<DragState | null>(null)
+  const [drag, setDrag] = useState<PointerState | null>(null)
+  const [resize, setResize] = useState<PointerState | null>(null)
 
   const transform = useMemo(
     () => calcTransform(RULE, OFFSET, PAD, node.bounds),
@@ -67,7 +63,8 @@ const BaseNode = (props: {
     [node.bounds]
   )
 
-  const onPointerDown = (e: React.PointerEvent<SVGGElement>) => {
+  const onPointerDownMove = (e: React.PointerEvent<SVGGElement>) => {
+    // If you click the resize hitbox, it will stopPropagation and this won't run
     e.stopPropagation()
     if (e.button !== 0) return
 
@@ -82,46 +79,87 @@ const BaseNode = (props: {
   }
 
   const onPointerMove = (e: React.PointerEvent<SVGGElement>) => {
-    if (!drag) return
-    if (e.pointerId !== drag.pointerId) return
-    e.stopPropagation()
+    // MOVE
+    if (drag) {
+      if (e.pointerId !== drag.pointerId) return
+      e.stopPropagation()
 
-    const dxScreen = e.clientX - drag.sx
-    const dyScreen = e.clientY - drag.sy
+      const dxScreen = e.clientX - drag.sx
+      const dyScreen = e.clientY - drag.sy
 
-    // screen px -> world px (undo zoom)
-    const dxWorldPx = dxScreen / viewport.zoom
-    const dyWorldPx = dyScreen / viewport.zoom
+      const dxWorldPx = dxScreen / viewport.zoom
+      const dyWorldPx = dyScreen / viewport.zoom
 
-    // world px -> grid units (undo rule)
-    const dxGrid = Math.round(dxWorldPx / RULE)
-    const dyGrid = Math.round(dyWorldPx / RULE)
+      const dxGrid = Math.round(dxWorldPx / RULE)
+      const dyGrid = Math.round(dyWorldPx / RULE)
 
-    const nextX = drag.startBounds.x + dxGrid
-    const nextY = drag.startBounds.y + dyGrid
+      const nextX = drag.startBounds.x + dxGrid
+      const nextY = drag.startBounds.y + dyGrid
 
-    moveNode(node.id, nextX - node.bounds.x, nextY - node.bounds.y)
+      moveNode(node.id, nextX - node.bounds.x, nextY - node.bounds.y)
+      return
+    }
+
+    // RESIZE
+    if (resize) {
+      if (e.pointerId !== resize.pointerId) return
+      e.stopPropagation()
+
+      const dxScreen = e.clientX - resize.sx
+      const dyScreen = e.clientY - resize.sy
+
+      const dxWorldPx = dxScreen / viewport.zoom
+      const dyWorldPx = dyScreen / viewport.zoom
+
+      const dwGrid = Math.round(dxWorldPx / RULE)
+      const dhGrid = Math.round(dyWorldPx / RULE)
+
+      const nextW = resize.startBounds.w + dwGrid
+      const nextH = resize.startBounds.h + dhGrid
+
+      resizeNode(node.id, nextW - node.bounds.w, nextH - node.bounds.h)
+    }
   }
 
-  const endDrag = (e: React.PointerEvent<SVGGElement>) => {
-    if (!drag) return
-    if (e.pointerId !== drag.pointerId) return
+  const endPointer = (e: React.PointerEvent<SVGGElement>) => {
+    if (drag && e.pointerId === drag.pointerId) {
+      e.stopPropagation()
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {}
+      setDrag(null)
+    }
+
+    if (resize && e.pointerId === resize.pointerId) {
+      e.stopPropagation()
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {}
+      setResize(null)
+    }
+  }
+
+  const onPointerDownResize = (e: React.PointerEvent<SVGRectElement>) => {
     e.stopPropagation()
+    if (e.button !== 0) return
 
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    } catch {}
+    e.currentTarget.setPointerCapture(e.pointerId)
 
-    setDrag(null)
+    setResize({
+      pointerId: e.pointerId,
+      sx: e.clientX,
+      sy: e.clientY,
+      startBounds: node.bounds
+    })
   }
 
   return (
     <g
       transform={transform}
-      onPointerDown={onPointerDown}
+      onPointerDown={onPointerDownMove}
       onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerUp={endPointer}
+      onPointerCancel={endPointer}
       style={{ cursor: drag ? 'grabbing' : 'grab' }}
     >
       <rect
@@ -134,6 +172,18 @@ const BaseNode = (props: {
       />
       <path d={stripePath} fill='rgb(68, 68, 68)' />
       {props.children}
+
+      {/* Invisible resize hit-area (only bottom-right corner) */}
+      <rect
+        x={wPx - RESIZE_HIT_PX}
+        y={hPx - RESIZE_HIT_PX}
+        width={RESIZE_HIT_PX}
+        height={RESIZE_HIT_PX}
+        fill='transparent'
+        pointerEvents='all'
+        style={{ cursor: 'nwse-resize' }}
+        onPointerDown={onPointerDownResize}
+      />
     </g>
   )
 }
@@ -141,9 +191,7 @@ const BaseNode = (props: {
 const TaskNode = ({ node }: { node: Node }) => {
   switch (node.type) {
     case 'input':
-      return <BaseNode node={node} />
     case 'process':
-      return <BaseNode node={node} />
     case 'output':
       return <BaseNode node={node} />
     default:

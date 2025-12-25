@@ -39,6 +39,7 @@ type TaskEditorState = {
     at?: { x: number, y: number } // world coords, convenience
   }) => void
   moveNode: (id: string, dx: number, dy: number) => void
+  resizeNode: (id: string, dw: number, dh: number) => void
 }
 
 const newId = () => crypto.randomUUID()
@@ -76,6 +77,23 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
           ? { ...n, bounds: { ...n.bounds, x: n.bounds.x + dx, y: n.bounds.y + dy } }
           : n
       )
+    })),
+  resizeNode: (id, dw, dh) =>
+    set(s => ({
+      nodes: s.nodes.map(n => {
+        if (n.id !== id) return n
+  
+        const minW = 4
+        const minH = 4
+  
+        const nextW = Math.max(minW, n.bounds.w + dw)
+        const nextH = Math.max(minH, n.bounds.h + dh)
+  
+        return {
+          ...n,
+          bounds: { ...n.bounds, w: nextW, h: nextH }
+        }
+      })
     }))
 })
 
