@@ -11,7 +11,7 @@ const Page = () => {
 
   return (
     <>
-      <AuthMenu/>
+      <AuthMenu absolute={true}/>
       <SaveMenu/>
       <div className={`${styles.container} ${open ? styles.containerOpen : ''}`}>
         <div className={styles.innerContainer}>

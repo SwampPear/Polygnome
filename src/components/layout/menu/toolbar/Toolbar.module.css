@@ -6,5 +6,26 @@
 }
 
 .container {
-  height: 28px;;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 1px
+}
+
+.button {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 3px 4px 1px 4px;
+}
+
+.button:hover {
+  border: 1px solid var(--dullblack)
+}
+
+.buttonIcon {
+  color: var(--clouddancerwhite);
+  height: 16px;
+  width: 16px;
 }
