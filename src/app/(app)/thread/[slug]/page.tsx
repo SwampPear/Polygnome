@@ -1,8 +1,8 @@
 'use client'
 
 import ChatInterface from '@/components/chat/ChatInterface'
-import AuthMenu from '@/components/layout/menu/AuthMenu'
-import NameInput from '@/components/layout/menu/NameInput'
+import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
+import SaveMenu from '@/components/layout/menu/save/SaveMenu'
 import { useUIStore } from '@/store/ui.store'
 import styles from './page.module.css'
 
@@ -12,7 +12,7 @@ const Page = () => {
   return (
     <>
       <AuthMenu/>
-      <NameInput/>
+      <SaveMenu/>
       <div className={`${styles.container} ${open ? styles.containerOpen : ''}`}>
         <div className={styles.innerContainer}>
           <ChatInterface/>

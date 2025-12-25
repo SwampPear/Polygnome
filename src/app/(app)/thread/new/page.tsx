@@ -1,6 +1,6 @@
 'use client'
 
-import AuthMenu from '@/components/layout/menu/AuthMenu'
+import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
