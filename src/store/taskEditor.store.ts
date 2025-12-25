@@ -38,6 +38,7 @@ type TaskEditorState = {
     bounds?: Partial<Bounds>
     at?: { x: number, y: number } // world coords, convenience
   }) => void
+  moveNode: (id: string, dx: number, dy: number) => void
 }
 
 const newId = () => crypto.randomUUID()
@@ -52,7 +53,7 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
       viewport: typeof next === 'function' ? next(s.viewport) : next
     })),
 
-  addNode: opts =>
+  addNode: opts => 
     set(s => {
       const w = opts?.bounds?.w ?? 220
       const h = opts?.bounds?.h ?? 120
@@ -67,5 +68,15 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
       }
 
       return { nodes: [...s.nodes, node] }
-    })
-}))
+    }),
+  moveNode: (id, dx, dy) =>
+    set(s => ({
+      nodes: s.nodes.map(n =>
+        n.id === id
+          ? { ...n, bounds: { ...n.bounds, x: n.bounds.x + dx, y: n.bounds.y + dy } }
+          : n
+      )
+    }))
+})
+
+)
