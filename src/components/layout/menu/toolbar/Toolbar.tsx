@@ -3,15 +3,25 @@
 import { PlusIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/Frosted'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import styles from './Toolbar.module.css'
 
 const RULE = 20 // must match TaskNode rule
+
+type NodeType = 'input' | 'output' | 'task' | 'note'
+
+const NODE_TYPES: { type: NodeType, label: string }[] = [
+  { type: 'input', label: 'Input' },
+  { type: 'output', label: 'Output' },
+  { type: 'task', label: 'Task' },
+  { type: 'note', label: 'Note' }
+]
 
 const CreateNodeButton = () => {
   const addNode = useTaskEditorStore(s => s.addNode)
   const viewport = useTaskEditorStore(s => s.viewport)
 
-  const onCreate = () => {
+  const createAtCenter = (type: NodeType) => {
     // screen-space center
     const screenX = window.innerWidth / 2
     const screenY = window.innerHeight / 2
@@ -29,7 +39,7 @@ const CreateNodeButton = () => {
     const h = 2
 
     addNode({
-      type: 'input',
+      type,
       bounds: {
         x: gridX - w / 2,
         y: gridY - h / 2,
@@ -40,15 +50,28 @@ const CreateNodeButton = () => {
   }
 
   return (
-    <button
-      className={styles.button}
-      onClick={onCreate}
-      aria-label="Create node"
-      title="Create node"
-      type="button"
-    >
-      <PlusIcon className={styles.buttonIcon} />
-    </button>
+    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Trigger asChild>
+      <button className={styles.button} type='button' aria-label='Create node' title='Create node'>
+        <PlusIcon className={styles.buttonIcon} />
+      </button>
+    </DropdownMenu.Trigger>
+
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content className={styles.dropdown} sideOffset={8} align='start'>
+        {NODE_TYPES.map(n => (
+          <DropdownMenu.Item
+            key={n.type}
+            className={styles.dropdownItem}
+            onSelect={() => createAtCenter(n.type)}
+          >
+            {n.label}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>
+
   )
 }
 
