@@ -1,6 +1,6 @@
 'use client'
 import { PaperPlaneIcon } from '@/components/icon/Icon'
-import Frosted from '@/components/ui/Frosted'
+import Frosted from '@/components/ui/frosted/Frosted'
 import { useCallback, useMemo, useState } from 'react'
 import styles from './ChatBar.module.css'
 

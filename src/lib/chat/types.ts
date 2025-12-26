@@ -21,7 +21,7 @@ export type PendingAssistant = {
 }
 
 // For streaming.
-type NDJSONChunk =
+export type NDJSONChunk =
   | { type: 'delta'; delta: string; modelId?: string }
   | { type: 'done'; modelId?: string }
   | { type: 'error'; error?: string; modelId?: string }

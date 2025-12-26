@@ -58,21 +58,13 @@
   );
 }
 
-.messageWrapper,
-.messageWrapperUser {
+.checkInfoToast {
+  color: var(--coolgray);
   display: flex;
-  margin-bottom: 16;
-  justify-content: flex-start;
-}
-
-.messageWrapperUser {
-  justify-content: flex-end;
-}
-
-.message {
-  border-radius: 8px;
-  line-height: 1.35;
-  white-space: pre-wrap;
-  width: fit-content;
-  max-width: 720;
+  justify-content: center;
+  align-items: center;
+  height: 32px;
+  font-family: var(--font-dm-sans);
+  font-size: .75rem;
+  margin: 0 0 4px 0;
 }

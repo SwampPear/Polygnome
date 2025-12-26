@@ -1,0 +1,66 @@
+'use client'
+
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import styles from './Dropdown.module.css'
+
+export type DropdownItem<T extends string = string> = {
+  id: T
+  label: string
+  disabled?: boolean
+}
+
+type Props<T extends string> = {
+  trigger: React.ReactNode
+  items: DropdownItem<T>[]
+  onSelect: (id: T) => void
+
+  // optional ergonomics
+  ariaLabel?: string
+  align?: 'start' | 'center' | 'end'
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  sideOffset?: number
+  modal?: boolean
+  className?: string
+}
+
+const Dropdown = <T extends string>({
+  trigger,
+  items,
+  onSelect,
+  ariaLabel,
+  align = 'start',
+  side = 'bottom',
+  sideOffset = 8,
+  modal = false,
+  className
+}: Props<T>) => {
+  return (
+    <DropdownMenu.Root modal={modal}>
+      <DropdownMenu.Trigger asChild aria-label={ariaLabel}>
+        {trigger}
+      </DropdownMenu.Trigger>
+
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          className={[styles.dropdown, className].filter(Boolean).join(' ')}
+          align={align}
+          side={side}
+          sideOffset={sideOffset}
+        >
+          {items.map(item => (
+            <DropdownMenu.Item
+              key={item.id}
+              className={styles.dropdownItem}
+              disabled={item.disabled}
+              onSelect={() => onSelect(item.id)}
+            >
+              {item.label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+
+export default Dropdown

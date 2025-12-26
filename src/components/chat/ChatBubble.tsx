@@ -1,6 +1,6 @@
 'use client'
 
-import Frosted from '@/components/ui/Frosted'
+import Frosted from '@/components/ui/frosted/Frosted'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import styles from './ChatBubble.module.css'
 

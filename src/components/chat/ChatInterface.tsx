@@ -272,6 +272,9 @@ const ChatInterface = () => {
         </div>
         <div className={styles.fadeAfter} />
         <ChatBar onSubmit={sendMessage} />
+        <div className={styles.checkInfoToast}>
+          AI is prone to errors. This is something we're working on. Verify important information.
+        </div>
       </div>
       <div className={styles.gutter}></div>
     </>

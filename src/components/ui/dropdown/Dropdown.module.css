@@ -1,0 +1,26 @@
+.dropdown {
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.dropdownItem {
+  font-size: 13px;
+  line-height: 1;
+  padding: 4px 4px 5px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.dropdownItem[data-highlighted] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dropdownItem[data-disabled] {
+  opacity: 0.5;
+}

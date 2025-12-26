@@ -1,7 +1,7 @@
 'use client'
 
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
-import Frosted from '@/components/ui/Frosted'
+import Frosted from '@/components/ui/frosted/Frosted'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
