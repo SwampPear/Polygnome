@@ -1,5 +1,3 @@
-import { create } from 'zustand'
-
 export type Bounds = {
   x: number
   y: number
@@ -25,47 +23,3 @@ export type Viewport = {
   y: number
   zoom: number
 }
-
-type TaskEditorState = {
-  nodes: Node[]
-  edges: Edge[]
-  viewport: Viewport
-
-  setViewport: (next: Viewport | ((v: Viewport) => Viewport)) => void
-
-  addNode: (opts?: {
-    type?: NodeType
-    bounds?: Partial<Bounds>
-    at?: { x: number, y: number } // world coords, convenience
-  }) => void
-}
-
-const newId = () => crypto.randomUUID()
-
-export const useTaskEditorStore = create<TaskEditorState>(set => ({
-  nodes: [],
-  edges: [],
-  viewport: { x: 0, y: 0, zoom: 1 },
-
-  setViewport: next =>
-    set(s => ({
-      viewport: typeof next === 'function' ? next(s.viewport) : next
-    })),
-
-  addNode: opts =>
-    set(s => {
-      const w = opts?.bounds?.w ?? 220
-      const h = opts?.bounds?.h ?? 120
-
-      const x = opts?.at?.x ?? opts?.bounds?.x ?? 200
-      const y = opts?.at?.y ?? opts?.bounds?.y ?? 200
-
-      const node: Node = {
-        id: newId(),
-        type: opts?.type ?? 'process',
-        bounds: { x, y, w, h }
-      }
-
-      return { nodes: [...s.nodes, node] }
-    })
-}))

@@ -1,10 +1,10 @@
 import styles from './Frosted.module.css'
 
-interface IFrostedProps {
+interface FrostedProps {
   children?: React.ReactNode
 }
 
-const Frosted = (props: IFrostedProps) => {
+const Frosted = (props: FrostedProps) => {
   return <div className={styles.wrapper}>{props.children}</div>
 }
 

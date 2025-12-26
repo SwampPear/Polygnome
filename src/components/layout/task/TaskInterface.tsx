@@ -164,25 +164,48 @@ const TaskInterface = () => {
     e.preventDefault()
     if (!svgRef.current) return
     if (!size.w || !size.h) return
-
-    const rect = svgRef.current.getBoundingClientRect()
-    const mx = e.clientX - rect.left
-    const my = e.clientY - rect.top
-
-    const direction = e.deltaY > 0 ? 0.9 : 1.1
-    const nextZoom = clamp(viewport.zoom * direction, ZOOM.min, ZOOM.max)
-
-    // World (px) under cursor before zoom
-    const wx = (mx - viewport.x) / viewport.zoom
-    const wy = (my - viewport.y) / viewport.zoom
-
-    // Translate so that point stays under cursor after zoom
-    const nextX = mx - wx * nextZoom
-    const nextY = my - wy * nextZoom
-
-    const next = clampViewport(nextX, nextY, nextZoom)
+  
+    // Cmd (meta) => zoom
+    if (e.metaKey) {
+      const rect = svgRef.current.getBoundingClientRect()
+      const mx = e.clientX - rect.left
+      const my = e.clientY - rect.top
+  
+      // smooth zoom factor (trackpad-friendly)
+      const intensity = 0.0015
+      const factor = Math.exp(-e.deltaY * intensity)
+  
+      const nextZoom = clamp(viewport.zoom * factor, ZOOM.min, ZOOM.max)
+      if (nextZoom === viewport.zoom) return
+  
+      // World (px) under cursor before zoom
+      const wx = (mx - viewport.x) / viewport.zoom
+      const wy = (my - viewport.y) / viewport.zoom
+  
+      // Keep that world point under cursor after zoom
+      const nextX = mx - wx * nextZoom
+      const nextY = my - wy * nextZoom
+  
+      const next = clampViewport(nextX, nextY, nextZoom)
+      setViewport(v => ({ ...v, ...next }))
+      return
+    }
+  
+    // Otherwise => pan
+    // Shift => only pan left/right (x only)
+    const panX = e.shiftKey ? e.deltaY : e.deltaX
+    const panY = e.shiftKey ? 0 : e.deltaY
+  
+    // viewport x/y are screen-space px, so apply directly
+    const next = clampViewport(
+      viewport.x - panX,
+      viewport.y - panY,
+      viewport.zoom
+    )
+  
     setViewport(v => ({ ...v, ...next }))
   }
+  
 
   return (
     <div className={styles.wrapper}>

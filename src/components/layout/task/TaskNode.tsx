@@ -1,6 +1,7 @@
 'use client'
 
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
+import { calcHeight, calcSideStripePath, calcTransform, calcWidth } from '@/lib/task/node'
 import type { Bounds, Node } from '@/lib/task/types'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useState } from 'react'
@@ -13,20 +14,6 @@ const PAD = 4
 const RADIUS = 4
 
 const RESIZE_HIT_PX = 16
-
-const calcTransform = (rule: number, offset: number, pad: number, bounds: Bounds) => {
-  const x = (bounds.x * rule) - pad
-  const y = (bounds.y * rule) - offset - pad
-  return `translate(${x}, ${y})`
-}
-
-const calcWidth = (rule: number, pad: number, bounds: Bounds) => (bounds.w * rule) + (pad * 2)
-const calcHeight = (rule: number, pad: number, bounds: Bounds) => (bounds.h * rule) + (pad * 2)
-
-const calcSideStripePath = (rule: number, pad: number, r: number, bounds: Bounds) => {
-  const h = calcHeight(rule, pad, bounds)
-  return `M 0 ${r} Q 0 0 ${r} 0 H ${r} V ${h} Q 0 ${h} 0 ${h - r} H 0 Z`
-}
 
 type PointerState = {
   pointerId: number
