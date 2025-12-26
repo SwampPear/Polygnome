@@ -31,7 +31,6 @@ type TaskEditorState = {
   edges: Edge[]
   viewport: Viewport
   selectedNodeId: string | null
-  
 
   setViewport: (next: Viewport | ((v: Viewport) => Viewport)) => void
 
@@ -42,6 +41,9 @@ type TaskEditorState = {
   }) => void
   moveNode: (id: string, dx: number, dy: number) => void
   resizeNode: (id: string, dw: number, dh: number) => void
+
+  deleteNode: (id: string) => void
+
   selectNode: (id: string | null) => void
   clearSelection: () => void
 }
@@ -59,7 +61,7 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
       viewport: typeof next === 'function' ? next(s.viewport) : next
     })),
 
-  addNode: opts => 
+  addNode: opts =>
     set(s => {
       const w = opts?.bounds?.w ?? 220
       const h = opts?.bounds?.h ?? 120
@@ -75,6 +77,7 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
 
       return { nodes: [...s.nodes, node] }
     }),
+
   moveNode: (id, dx, dy) =>
     set(s => ({
       nodes: s.nodes.map(n =>
@@ -83,25 +86,41 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
           : n
       )
     })),
+
   resizeNode: (id, dw, dh) =>
     set(s => ({
       nodes: s.nodes.map(n => {
         if (n.id !== id) return n
-  
+
         const minW = 4
         const minH = 4
-  
+
         const nextW = Math.max(minW, n.bounds.w + dw)
         const nextH = Math.max(minH, n.bounds.h + dh)
-  
+
         return {
           ...n,
           bounds: { ...n.bounds, w: nextW, h: nextH }
         }
       })
     })),
+
+  deleteNode: (id) =>
+    set(s => {
+      const nextNodes = s.nodes.filter(n => n.id !== id)
+
+      // remove edges connected to this node
+      const nextEdges = s.edges.filter(e => e.a.id !== id && e.b.id !== id)
+
+      const nextSelectedNodeId = s.selectedNodeId === id ? null : s.selectedNodeId
+
+      return {
+        nodes: nextNodes,
+        edges: nextEdges,
+        selectedNodeId: nextSelectedNodeId
+      }
+    }),
+
   selectNode: (id) => set({ selectedNodeId: id }),
   clearSelection: () => set({ selectedNodeId: null })
-})
-
-)
+}))

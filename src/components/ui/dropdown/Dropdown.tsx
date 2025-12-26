@@ -14,13 +14,16 @@ type Props<T extends string> = {
   items: DropdownItem<T>[]
   onSelect: (id: T) => void
 
-  // optional ergonomics
   ariaLabel?: string
   align?: 'start' | 'center' | 'end'
   side?: 'top' | 'right' | 'bottom' | 'left'
   sideOffset?: number
   modal?: boolean
   className?: string
+
+  // NEW
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 const Dropdown = <T extends string>({
@@ -32,10 +35,12 @@ const Dropdown = <T extends string>({
   side = 'bottom',
   sideOffset = 8,
   modal = false,
-  className
+  className,
+  open,
+  onOpenChange
 }: Props<T>) => {
   return (
-    <DropdownMenu.Root modal={modal}>
+    <DropdownMenu.Root modal={modal} open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild aria-label={ariaLabel}>
         {trigger}
       </DropdownMenu.Trigger>

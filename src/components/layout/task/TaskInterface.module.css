@@ -44,3 +44,14 @@
   /* optional: slightly brighten when selected */
   filter: brightness(1.05);
 }
+
+.contextTrigger {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
