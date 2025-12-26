@@ -1,16 +1,29 @@
 'use client'
-import { PaperPlaneIcon } from '@/components/icon/Icon'
+import { PaperPlaneIcon, PlusIcon, TaskIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
 import { useCallback, useMemo, useState } from 'react'
 import styles from './ChatBar.module.css'
 
-const SendButton = (props : { 
-  onSend?: () => void
-  hasText: boolean,
-}) => {
+const SendButton = (props : { onSend?: () => void, hasText: boolean }) => {
   return (
     <button className={props.hasText ? styles.sendButtonActive : styles.sendButtonInactive} onClick={props.onSend}>
       <PaperPlaneIcon className={props.hasText ? styles.sendButtonIconActive : styles.sendButtonIconInactive}/>
+    </button>
+  )
+}
+
+const AddResourcesButton = (props : { onSend?: () => void }) => {
+  return (
+    <button className={styles.button} onClick={props.onSend}>
+      <PlusIcon className={styles.buttonIcon}/>
+    </button>
+  )
+}
+
+const AddTaskButton = (props : { onSend?: () => void }) => {
+  return (
+    <button className={styles.button} onClick={props.onSend}>
+      <TaskIcon className={styles.buttonIcon}/>
     </button>
   )
 }
@@ -21,6 +34,8 @@ const Controls = (props : {
 }) => {
   return (
     <div className={styles.controlsWrapper}>
+      <AddResourcesButton/>
+      <AddTaskButton/>
       <div style={{flex: 1}}/>
       <SendButton hasText={props.hasText} onSend={props.onSend}/>
     </div>
