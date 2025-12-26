@@ -151,34 +151,34 @@ const MenuOpened = (props: MenuProps) => {
       </Button>
 
       <div className={styles.buttonHeader}>Threads</div>
+      <div className={styles.listContainer}>
+        {threadsStatus === 'loading' && (
+          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
+            Loading…
+          </div>
+        )}
 
-      {threadsStatus === 'loading' && (
-        <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-          Loading…
-        </div>
-      )}
+        {threadsStatus === 'error' && (
+          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
+            Failed to load threads.
+          </div>
+        )}
 
-      {threadsStatus === 'error' && (
-        <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-          Failed to load threads.
-        </div>
-      )}
+        {threadsStatus === 'idle' && threadButtons.length === 0 && (
+          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
+            No threads yet.
+          </div>
+        )}
 
-      {threadsStatus === 'idle' && threadButtons.length === 0 && (
-        <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-          No threads yet.
-        </div>
-      )}
-
-      {threadButtons.map(t => (
-        <Button
-          key={t.id}
-          href={`/thread/${t.id}`}
-          expanded
-          text={t.title?.trim() ? t.title : 'Untitled'}
-        />
-      ))}
-
+        {threadButtons.map(t => (
+          <Button
+            key={t.id}
+            href={`/thread/${t.id}`}
+            expanded
+            text={t.title?.trim() ? t.title : 'Untitled'}
+          />
+        ))}
+      </div>
       <div style={{ flex: 1 }} />
       <div className={styles.logoWrapper}>
         <img src='/assets/gradient.svg' alt='Polygnomic logo' className={styles.logo} />

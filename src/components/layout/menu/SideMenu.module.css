@@ -163,3 +163,7 @@
 .wrapperOverlayOnClose {
   animation: wrapperOverlayOnCloseAnim var(--anim-fast) forwards;
 }
+
+.listContainer {
+  overflow-y: auto;
+}

@@ -11,8 +11,8 @@ const Page = () => {
 
   return (
     <>
-      <AuthMenu absolute={true}/>
       <SaveMenu/>
+      <AuthMenu absolute/>
       <div className={`${styles.container} ${open ? styles.containerOpen : ''}`}>
         <div className={styles.innerContainer}>
           <ChatInterface/>
