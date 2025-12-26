@@ -20,8 +20,6 @@ type Props<T extends string> = {
   sideOffset?: number
   modal?: boolean
   className?: string
-
-  // NEW
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }
@@ -55,7 +53,7 @@ const Dropdown = <T extends string>({
           {items.map(item => (
             <DropdownMenu.Item
               key={item.id}
-              className={styles.dropdownItem}
+              className={styles.item}
               disabled={item.disabled}
               onSelect={() => onSelect(item.id)}
             >

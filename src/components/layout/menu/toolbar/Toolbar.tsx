@@ -31,8 +31,8 @@ const CreateNodeButton = () => {
     const gridX = Math.round(worldX / RULE)
     const gridY = Math.round(worldY / RULE)
 
-    const w = 3
-    const h = 2
+    const w = 6
+    const h = 4
 
     addNode({
       type,
