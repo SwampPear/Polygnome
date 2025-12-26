@@ -35,6 +35,7 @@ const TaskInterface = () => {
   const nodes = useTaskEditorStore(s => s.nodes)
   const viewport = useTaskEditorStore(s => s.viewport)
   const setViewport = useTaskEditorStore(s => s.setViewport)
+  const clearSelection = useTaskEditorStore(s => s.clearSelection)
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -115,6 +116,8 @@ const TaskInterface = () => {
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
+
+    clearSelection()
 
     // Pan only if clicking background (rect) or empty svg
     const t = e.target as HTMLElement

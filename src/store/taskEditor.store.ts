@@ -30,6 +30,8 @@ type TaskEditorState = {
   nodes: Node[]
   edges: Edge[]
   viewport: Viewport
+  selectedNodeId: string | null
+  
 
   setViewport: (next: Viewport | ((v: Viewport) => Viewport)) => void
 
@@ -40,6 +42,8 @@ type TaskEditorState = {
   }) => void
   moveNode: (id: string, dx: number, dy: number) => void
   resizeNode: (id: string, dw: number, dh: number) => void
+  selectNode: (id: string | null) => void
+  clearSelection: () => void
 }
 
 const newId = () => crypto.randomUUID()
@@ -48,6 +52,7 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
   nodes: [],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
+  selectedNodeId: null,
 
   setViewport: next =>
     set(s => ({
@@ -94,7 +99,9 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
           bounds: { ...n.bounds, w: nextW, h: nextH }
         }
       })
-    }))
+    })),
+  selectNode: (id) => set({ selectedNodeId: id }),
+  clearSelection: () => set({ selectedNodeId: null })
 })
 
 )

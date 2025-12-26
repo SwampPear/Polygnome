@@ -33,3 +33,14 @@
 .nodeBG:hover {
   fill: rgba(30,30,30,.95);
 }
+
+.nodeSelectionOutline {
+  stroke: var(--chalkblue);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+}
+
+.nodeSelected .processBG {
+  /* optional: slightly brighten when selected */
+  filter: brightness(1.05);
+}

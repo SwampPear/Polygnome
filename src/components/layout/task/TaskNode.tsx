@@ -40,6 +40,11 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   const moveNode = useTaskEditorStore(s => s.moveNode)
   const resizeNode = useTaskEditorStore(s => s.resizeNode)
 
+  const selectedNodeId = useTaskEditorStore(s => s.selectedNodeId)
+  const selectNode = useTaskEditorStore(s => s.selectNode)
+
+  const isSelected = selectedNodeId === node.id
+
   const [drag, setDrag] = useState<PointerState | null>(null)
   const [resize, setResize] = useState<PointerState | null>(null)
 
@@ -64,10 +69,10 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   )
 
   const onPointerDownMove = (e: React.PointerEvent<SVGGElement>) => {
-    // If you click the resize hitbox, it will stopPropagation and this won't run
     e.stopPropagation()
     if (e.button !== 0) return
 
+    selectNode(node.id)
     e.currentTarget.setPointerCapture(e.pointerId)
 
     setDrag({
@@ -143,6 +148,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     e.stopPropagation()
     if (e.button !== 0) return
 
+    selectNode(node.id)
     e.currentTarget.setPointerCapture(e.pointerId)
 
     setResize({
@@ -160,6 +166,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
       onPointerMove={onPointerMove}
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
+      className={isSelected ? styles.nodeSelected : undefined}
       style={{ cursor: drag ? 'grabbing' : 'grab' }}
     >
       <rect
@@ -170,7 +177,22 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
         fill='rgba(30,30,30,.875)'
         className={styles.processBG}
       />
+
       <path d={stripePath} fill='rgb(68, 68, 68)' />
+
+      {/* selection outline overlay */}
+      {isSelected && (
+        <rect
+          width={wPx}
+          height={hPx}
+          rx={RADIUS}
+          ry={RADIUS}
+          fill='transparent'
+          className={styles.nodeSelectionOutline}
+          pointerEvents='none'
+        />
+      )}
+      
       {props.children}
 
       {/* Invisible resize hit-area (only bottom-right corner) */}
