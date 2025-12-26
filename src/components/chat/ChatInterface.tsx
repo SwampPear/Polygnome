@@ -39,6 +39,21 @@ const ChatInterface = () => {
     abortRef.current = null
   }
 
+  // Shows the pending bubble immediately (before any awaits)
+  const beginPendingAssistant = () => {
+    pendingContentRef.current = ''
+    setPendingAssistant(prev => {
+      if (prev?.status === 'streaming') return prev
+      return {
+        tempId: `tmp_${Date.now()}`,
+        role: 'assistant',
+        content: '',
+        status: 'streaming'
+      }
+    })
+    scrollToBottom()
+  }
+
   const messages = useMemo(() => {
     return events
       .filter(e => e.type === 'message' && e.content)
@@ -63,14 +78,8 @@ const ChatInterface = () => {
     const ac = new AbortController()
     abortRef.current = ac
 
-    pendingContentRef.current = ''
-    setPendingAssistant({
-      tempId: `tmp_${Date.now()}`,
-      role: 'assistant',
-      content: '',
-      status: 'streaming'
-    })
-    scrollToBottom()
+    // ensure bubble is visible immediately
+    beginPendingAssistant()
 
     const res = await fetch('http://127.0.0.1:4000/api/v1/llm/chat/stream', {
       method: 'POST',
@@ -196,8 +205,6 @@ const ChatInterface = () => {
         setStatus('idle')
         scrollToBottom()
 
-        // Auto-generate if this thread only has the initial user message.
-        // (one message event AND role is user AND no assistant messages yet)
         const msgEvents = loaded
           .filter(e => e.type === 'message' && e.content)
           .slice()
@@ -208,6 +215,9 @@ const ChatInterface = () => {
 
         if (!autoRanRef.current && !hasAssistant && userCount === 1) {
           autoRanRef.current = true
+
+          // show the pending bubble immediately on first-load auto-run
+          beginPendingAssistant()
 
           const modelMessages = buildModelMessages(loaded)
           await startLLMStream(modelMessages)
@@ -229,7 +239,6 @@ const ChatInterface = () => {
     if (!content) return
 
     try {
-      // 1) persist user message
       const createdUser = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
         method: 'POST',
         body: JSON.stringify({ content })
@@ -238,11 +247,11 @@ const ChatInterface = () => {
       setEvents(prev => [...prev, createdUser])
       scrollToBottom()
 
-      // 2) stream assistant response
+      // show pending instantly (same UX as initial auto-run)
+      beginPendingAssistant()
+
       const modelMessages = buildModelMessages([...events, createdUser])
       await startLLMStream(modelMessages)
-
-      // 3) persist assistant message once streaming finishes
       await persistAssistantFromPending()
     } catch (err: any) {
       setPendingAssistant({
