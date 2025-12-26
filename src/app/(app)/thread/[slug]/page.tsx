@@ -10,7 +10,7 @@ const Page = () => {
   const open = useUIStore(s => s.sidebarOpen)
 
   return (
-    <>
+    <div style={{position: 'relative'}}>
       <SaveMenu/>
       <AuthMenu absolute/>
       <div className={`${styles.container} ${open ? styles.containerOpen : ''}`}>
@@ -18,7 +18,7 @@ const Page = () => {
           <ChatInterface/>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 

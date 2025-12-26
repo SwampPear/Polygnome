@@ -7,15 +7,13 @@ import TaskNode from './TaskNode'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
-// Must match your TaskNode ruler system
 const RULE = 20
 
-// World bounds in grid units (not px)
 const WORLD = {
   minX: 0,
   minY: 0,
-  width: 200, // 200 * 20 = 4000px
-  height: 150 // 150 * 20 = 3000px
+  width: 200,
+  height: 150
 }
 
 const ZOOM = {
@@ -36,14 +34,12 @@ const TaskInterface = () => {
   const viewport = useTaskEditorStore(s => s.viewport)
   const setViewport = useTaskEditorStore(s => s.setViewport)
   const clearSelection = useTaskEditorStore(s => s.clearSelection)
-
   const selectedNodeId = useTaskEditorStore(s => s.selectedNodeId)
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
-  // Track svg size so clamps are correct
   useEffect(() => {
     const el = svgRef.current
     if (!el) return
@@ -60,7 +56,6 @@ const TaskInterface = () => {
     return () => ro.disconnect()
   }, [])
 
-  // Prevent body/page from intercepting wheel over the canvas
   useEffect(() => {
     const el = svgRef.current
     if (!el) return
@@ -108,7 +103,6 @@ const TaskInterface = () => {
     }
   }, [size.w, size.h])
 
-  // Re-clamp whenever size changes
   useEffect(() => {
     if (!size.w || !size.h) return
     const next = clampViewport(viewport.x, viewport.y, viewport.zoom)
@@ -119,13 +113,12 @@ const TaskInterface = () => {
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
 
-    clearSelection()
-
-    // Pan only if clicking background (rect) or empty svg
     const t = e.target as HTMLElement
     const isBackground = t.dataset?.bg === '1'
     const isSvg = e.target === e.currentTarget
     if (!isBackground && !isSvg) return
+
+    clearSelection()
 
     e.currentTarget.setPointerCapture(e.pointerId)
 
@@ -167,24 +160,20 @@ const TaskInterface = () => {
     if (!svgRef.current) return
     if (!size.w || !size.h) return
 
-    // Cmd (meta) => zoom
     if (e.metaKey) {
       const rect = svgRef.current.getBoundingClientRect()
       const mx = e.clientX - rect.left
       const my = e.clientY - rect.top
 
-      // smooth zoom factor (trackpad-friendly)
       const intensity = 0.0015
       const factor = Math.exp(-e.deltaY * intensity)
 
       const nextZoom = clamp(viewport.zoom * factor, ZOOM.min, ZOOM.max)
       if (nextZoom === viewport.zoom) return
 
-      // World (px) under cursor before zoom
       const wx = (mx - viewport.x) / viewport.zoom
       const wy = (my - viewport.y) / viewport.zoom
 
-      // Keep that world point under cursor after zoom
       const nextX = mx - wx * nextZoom
       const nextY = my - wy * nextZoom
 
@@ -193,55 +182,53 @@ const TaskInterface = () => {
       return
     }
 
-    // Otherwise => pan
-    // Shift => only pan left/right (x only)
     const panX = e.shiftKey ? e.deltaY : e.deltaX
     const panY = e.shiftKey ? 0 : e.deltaY
 
-    // viewport x/y are screen-space px, so apply directly
     const next = clampViewport(viewport.x - panX, viewport.y - panY, viewport.zoom)
-
     setViewport(v => ({ ...v, ...next }))
   }
 
   return (
-    <div className={styles.wrapper}>
-      <svg
-        ref={svgRef}
-        className={styles.svg}
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onPointerLeave={endDrag}
-        onWheel={onWheel}
-      >
-        <defs>
-          <pattern id="dots" width={RULE} height={RULE} patternUnits="userSpaceOnUse">
-            <circle cx={RULE / 2} cy={RULE / 2} r={1.25} />
-          </pattern>
-        </defs>
+    <>
+      {/* BACKGROUND CANVAS LAYER (z-index: -1) */}
+      <div className={styles.wrapper}>
+        <svg
+          ref={svgRef}
+          className={styles.svg}
+          xmlns='http://www.w3.org/2000/svg'
+          aria-hidden='true'
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onPointerLeave={endDrag}
+          onWheel={onWheel}
+        >
+          <defs>
+            <pattern id='dots' width={RULE} height={RULE} patternUnits='userSpaceOnUse'>
+              <circle cx={RULE / 2} cy={RULE / 2} r={1.25} />
+            </pattern>
+          </defs>
 
-        <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}>
-          {/* Background MUST receive pointer events to allow panning */}
-          <rect
-            data-bg="1"
-            x={WORLD.minX * RULE}
-            y={WORLD.minY * RULE}
-            width={WORLD.width * RULE}
-            height={WORLD.height * RULE}
-            fill="url(#dots)"
-          />
+          <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}>
+            <rect
+              data-bg='1'
+              x={WORLD.minX * RULE}
+              y={WORLD.minY * RULE}
+              width={WORLD.width * RULE}
+              height={WORLD.height * RULE}
+              fill='url(#dots)'
+            />
 
-          {nodes.map(node => (
-            <TaskNode key={node.id} node={node} />
-          ))}
-        </g>
-      </svg>
+            {nodes.map(node => (
+              <TaskNode key={node.id} node={node} />
+            ))}
+          </g>
+        </svg>
+      </div>
 
-      {/* Right-side menu */}
+      {/* OVERLAY LAYER (NOT inside wrapper, so it can sit on top) */}
       <div
         className={`${styles.sideMenu} ${selectedNodeId ? styles.sideMenuOpen : ''}`}
         aria-hidden={!selectedNodeId}
@@ -258,11 +245,9 @@ const TaskInterface = () => {
             <div className={styles.k}>Selected</div>
             <div className={styles.v}>{selectedNodeId}</div>
           </div>
-
-          {/* drop your node editing UI here */}
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
