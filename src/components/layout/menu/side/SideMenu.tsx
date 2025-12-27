@@ -16,20 +16,31 @@ type Thread = {
   updatedAt: string
 }
 
+type Task = {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
 type GetThreadsResponse = {
   threads: Thread[]
+}
+
+type GetTasksResponse = {
+  tasks: Task[]
 }
 
 // Menu when not expanded.
 const MenuClosed = (props: { open: boolean }) => {
   return (
     <div className={styles.wrapper}>
-      <ToggleMenuButton/>
-      <Divider open={props.open}/>
-      <NewThreadLink expanded={false}/>
-      <NewTaskButton expanded={false}/>
+      <ToggleMenuButton />
+      <Divider open={props.open} />
+      <NewThreadLink expanded={false} />
+      <NewTaskButton expanded={false} />
       <div style={{ flex: 1 }} />
-      <Logo/>
+      <Logo />
     </div>
   )
 }
@@ -40,11 +51,9 @@ const ThreadsContainer = (props: { open: boolean }) => {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   const threadButtons = useMemo(() => {
-    const sorted = threads
+    return threads
       .slice()
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-
-    return sorted
   }, [threads])
 
   // load threads when menu opens (and refresh each open)
@@ -67,18 +76,64 @@ const ThreadsContainer = (props: { open: boolean }) => {
 
   return (
     <div className={styles.listContainer}>
-        {status === 'loading' && <Header>Loading...</Header>}
-        {status === 'error' && <Header>Failed to load threads.</Header>}
-        {status === 'idle' && threads.length == 0 && <Header>No threads yet.</Header>}
-        {threadButtons.map(t => (
-          <ExpandingLink
-            key={t.id}
-            href={`/thread/${t.id}`}
-            expanded
-            text={t.title?.trim() ? t.title : 'Untitled'}
-          />
-        ))}
-      </div>
+      {status === 'loading' && <Header>Loading...</Header>}
+      {status === 'error' && <Header>Failed to load threads.</Header>}
+      {status === 'idle' && threads.length === 0 && <Header>No threads yet.</Header>}
+      {threadButtons.map(t => (
+        <ExpandingLink
+          key={t.id}
+          href={`/thread/${t.id}`}
+          expanded
+          text={t.title?.trim() ? t.title : 'Untitled'}
+        />
+      ))}
+    </div>
+  )
+}
+
+// Menu container for user's tasks.
+const TasksContainer = (props: { open: boolean }) => {
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+
+  const taskButtons = useMemo(() => {
+    return tasks
+      .slice()
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+  }, [tasks])
+
+  // load tasks when menu opens (and refresh each open)
+  useEffect(() => {
+    if (!props.open) return
+
+    const load = async () => {
+      setStatus('loading')
+      try {
+        const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
+        setTasks(Array.isArray(res.tasks) ? res.tasks : [])
+        setStatus('idle')
+      } catch {
+        setStatus('error')
+      }
+    }
+
+    load()
+  }, [props.open])
+
+  return (
+    <div className={styles.listContainer}>
+      {status === 'loading' && <Header>Loading...</Header>}
+      {status === 'error' && <Header>Failed to load tasks.</Header>}
+      {status === 'idle' && tasks.length === 0 && <Header>No tasks yet.</Header>}
+      {taskButtons.map(t => (
+        <ExpandingLink
+          key={t.id}
+          href={`/task/${t.id}`}
+          expanded
+          text={t.title?.trim() ? t.title : 'Untitled'}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -99,14 +154,19 @@ const MenuOpened = (props: { open: boolean }) => {
 
   return (
     <div className={`${styles.wrapperOverlay} ${cn()}`}>
-      <ToggleMenuButton/>
-      <Divider open={props.open}/>
-      <NewThreadLink expanded={true}/>
-      <NewTaskButton expanded={true}/>
+      <ToggleMenuButton />
+      <Divider open={props.open} />
+      <NewThreadLink expanded={true} />
+      <NewTaskButton expanded={true} />
+
       <Header>Threads</Header>
-      <ThreadsContainer open={props.open}/>
+      <ThreadsContainer open={props.open} />
+
+      <Header>Tasks</Header>
+      <TasksContainer open={props.open} />
+
       <div style={{ flex: 1 }} />
-      <Logo/>
+      <Logo />
     </div>
   )
 }
