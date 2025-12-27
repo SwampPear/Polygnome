@@ -8,7 +8,6 @@ import TaskInterface from '@/components/layout/task/TaskInterface'
 const Page = () => {
   return (
     <>
-      
       <SaveMenu>
         <Toolbar/>
         <AuthMenu absolute={false}/>
