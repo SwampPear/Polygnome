@@ -3,6 +3,7 @@
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import { calcHeight, calcSideStripePath, calcTransform, calcWidth } from '@/lib/task/node'
 import type { Bounds, Node } from '@/lib/task/types'
+import { useNodeInteractions } from '@/lib/task/useNodeInteractions'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -105,32 +106,11 @@ const wrapSvgText = (opts: {
 const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   const { node } = props
 
-  const viewport = useTaskEditorStore((s) => s.viewport)
-  const moveNode = useTaskEditorStore((s) => s.moveNode)
-  const resizeNode = useTaskEditorStore((s) => s.resizeNode)
-
-  const selectedNodeId = useTaskEditorStore((s) => s.selectedNodeId)
-  const selectNode = useTaskEditorStore((s) => s.selectNode)
-  const clearSelection = useTaskEditorStore((s) => s.clearSelection)
-
   const editNode = useTaskEditorStore(
     (s) => (s as any).editNode as ((id: string, patch: any) => void) | undefined
   )
 
-  const deleteNode = useTaskEditorStore(
-    (s) => (s as any).deleteNode as ((id: string) => void) | undefined
-  )
-
-  const isSelected = selectedNodeId === node.id
-
-  const [drag, setDrag] = useState<PointerState | null>(null)
-  const [resize, setResize] = useState<PointerState | null>(null)
-
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [menuPos, setMenuPos] = useState<ContextPos | null>(null)
-
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const selectNode = useTaskEditorStore((s) => s.selectNode)
 
   const transform = useMemo(() => calcTransform(RULE, OFFSET, PAD, node.bounds), [node.bounds])
   const wPx = useMemo(() => calcWidth(RULE, PAD, node.bounds), [node.bounds])
@@ -158,136 +138,12 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     setEditingTitle(false)
   }
 
-  const onPointerDownMove = (e: React.PointerEvent<SVGGElement>) => {
-    if (editingTitle) return
-    e.stopPropagation()
-    if (e.button !== 0) return
-
-    setMenuOpen(false)
-    setMenuPos(null)
-
-    selectNode(node.id)
-    e.currentTarget.setPointerCapture(e.pointerId)
-
-    setDrag({
-      pointerId: e.pointerId,
-      sx: e.clientX,
-      sy: e.clientY,
-      startBounds: node.bounds
-    })
-  }
-
-  const onPointerMove = (e: React.PointerEvent<SVGGElement>) => {
-    if (editingTitle) return
-
-    if (drag) {
-      if (e.pointerId !== drag.pointerId) return
-      e.stopPropagation()
-
-      const dxScreen = e.clientX - drag.sx
-      const dyScreen = e.clientY - drag.sy
-
-      const dxWorldPx = dxScreen / viewport.zoom
-      const dyWorldPx = dyScreen / viewport.zoom
-
-      const dxGrid = Math.round(dxWorldPx / RULE)
-      const dyGrid = Math.round(dyWorldPx / RULE)
-
-      const nextX = drag.startBounds.x + dxGrid
-      const nextY = drag.startBounds.y + dyGrid
-
-      moveNode(node.id, nextX - node.bounds.x, nextY - node.bounds.y)
-      return
+  const interactions = useNodeInteractions(node, {
+    editingTitle,
+    onDuplicate: (n) => {
+      console.log('duplicate node', n.id)
     }
-
-    if (resize) {
-      if (e.pointerId !== resize.pointerId) return
-      e.stopPropagation()
-
-      const dxScreen = e.clientX - resize.sx
-      const dyScreen = e.clientY - resize.sy
-
-      const dxWorldPx = dxScreen / viewport.zoom
-      const dyWorldPx = dyScreen / viewport.zoom
-
-      const dwGrid = Math.round(dxWorldPx / RULE)
-      const dhGrid = Math.round(dyWorldPx / RULE)
-
-      const nextW = resize.startBounds.w + dwGrid
-      const nextH = resize.startBounds.h + dhGrid
-
-      resizeNode(node.id, nextW - node.bounds.w, nextH - node.bounds.h)
-    }
-  }
-
-  const endPointer = (e: React.PointerEvent<SVGGElement>) => {
-    if (drag && e.pointerId === drag.pointerId) {
-      e.stopPropagation()
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      } catch {}
-      setDrag(null)
-    }
-
-    if (resize && e.pointerId === resize.pointerId) {
-      e.stopPropagation()
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      } catch {}
-      setResize(null)
-    }
-  }
-
-  const onPointerDownResize = (e: React.PointerEvent<SVGRectElement>) => {
-    if (editingTitle) return
-    e.stopPropagation()
-    if (e.button !== 0) return
-
-    setMenuOpen(false)
-    setMenuPos(null)
-
-    selectNode(node.id)
-    e.currentTarget.setPointerCapture(e.pointerId)
-
-    setResize({
-      pointerId: e.pointerId,
-      sx: e.clientX,
-      sy: e.clientY,
-      startBounds: node.bounds
-    })
-  }
-
-  const onContextMenu = (e: React.MouseEvent<SVGGElement>) => {
-    if (editingTitle) return
-    e.preventDefault()
-    e.stopPropagation()
-
-    selectNode(node.id)
-    setMenuPos({ x: e.clientX, y: e.clientY })
-    setMenuOpen(true)
-  }
-
-  const onMenuSelect = (id: NodeMenuAction) => {
-    if (id === 'delete') {
-      setMenuOpen(false)
-      setMenuPos(null)
-
-      if (!deleteNode) throw new Error('useTaskEditorStore is missing deleteNode(id: string)')
-
-      deleteNode(node.id)
-      if (selectedNodeId === node.id) clearSelection()
-      return
-    }
-
-    if (id === 'duplicate') {
-      console.log('duplicate node', node.id)
-    }
-  }
-
-  const onOpenChange = (open: boolean) => {
-    setMenuOpen(open)
-    if (!open) setMenuPos(null)
-  }
+  })
 
   // centered title under node
   const titleX = wPx / 2
@@ -354,13 +210,13 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     <>
       <g transform={transform}>
         <g
-          onPointerDown={onPointerDownMove}
-          onPointerMove={onPointerMove}
-          onPointerUp={endPointer}
-          onPointerCancel={endPointer}
-          onContextMenu={onContextMenu}
-          className={isSelected ? styles.nodeSelected : undefined}
-          style={{ cursor: drag ? 'grabbing' : 'grab', userSelect: 'none' }}
+          onPointerDown={interactions.handlers.onPointerDownMove}
+          onPointerMove={interactions.handlers.onPointerMove}
+          onPointerUp={interactions.handlers.onPointerUp}
+          onPointerCancel={interactions.handlers.onPointerCancel}
+          onContextMenu={interactions.handlers.onContextMenu}
+          className={interactions.isSelected ? styles.nodeSelected : undefined}
+          style={{ cursor: interactions.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}
         >
           <rect
             width={wPx}
@@ -373,7 +229,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
 
           <path d={stripePath} fill='rgb(68, 68, 68)' />
 
-          {isSelected && (
+          {interactions.isSelected && (
             <rect
               width={wPx}
               height={hPx}
@@ -395,7 +251,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
             fill='transparent'
             pointerEvents='all'
             style={{ cursor: 'nwse-resize' }}
-            onPointerDown={onPointerDownResize}
+            onPointerDown={interactions.handlers.onPointerDownResize}
           />
         </g>
 
@@ -472,12 +328,12 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
         )}
       </g>
 
-      {mounted && menuPos && createPortal(
+      {interactions.menu.mounted && interactions.menu.menuPos && createPortal(
         <Dropdown<NodeMenuAction>
-          open={menuOpen}
-          onOpenChange={onOpenChange}
+          open={interactions.menu.menuOpen}
+          onOpenChange={interactions.menu.onOpenChange}
           items={NODE_MENU_ITEMS}
-          onSelect={onMenuSelect}
+          onSelect={interactions.menu.onMenuSelect}
           side='right'
           align='start'
           sideOffset={6}
@@ -485,7 +341,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
             <button
               type='button'
               className={styles.contextTrigger}
-              style={{ left: menuPos.x, top: menuPos.y }}
+              style={{ left: interactions.menu.menuPos.x, top: interactions.menu.menuPos.y }}
               tabIndex={-1}
             />
           )}
@@ -495,6 +351,9 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     </>
   )
 }
+
+// ...rest of your file unchanged
+
 
 const InputNode = ({ node }: { node: Node }) => {
   return (
