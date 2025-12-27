@@ -1,9 +1,10 @@
-'use client'
 
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
+import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
-import { ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { ReactNode, useCallback, useState } from 'react'
 import styles from './Button.module.css'
 
 // Link that dynamically expands with the menu.
@@ -76,16 +77,42 @@ export const ToggleMenuButton = () => {
 // Handles redirect to new thread.
 export const NewThreadLink = (props: { expanded: boolean }) => {
   return (
-    <ExpandingLink href='/thread/new' expanded={props.expanded}>
+    <ExpandingLink href="/thread/new" expanded={props.expanded} text="New Thread" cmd="K">
       <ChatIcon className={styles.icon} />
     </ExpandingLink>
   )
 }
 
+type CreateTaskResponse = {
+  task: { id: string }
+}
+
 // Handles creation of a new task and redirect.
 export const NewTaskButton = (props: { expanded: boolean }) => {
+  const router = useRouter()
+  const [creating, setCreating] = useState(false)
+
+  const onCreate = useCallback( async () => {
+    if (creating) return
+    setCreating(true)
+
+    try {
+      const res = await apiFetch<CreateTaskResponse>('/task', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Untitled task' })
+      })
+
+      const id = res?.task?.id
+      if (!id) throw new Error('missing task id')
+
+      router.push(`/task/${id}`)
+    } finally {
+      setCreating(false)
+    }
+  }, [creating, router])
+
   return (
-    <ExpandingButton onClick={() => {}} expanded={props.expanded}>
+    <ExpandingButton onClick={onCreate} expanded={props.expanded} text="New Task" cmd="T">
       <TaskIcon className={styles.icon} />
     </ExpandingButton>
   )

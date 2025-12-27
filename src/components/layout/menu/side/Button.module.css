@@ -39,6 +39,7 @@
 }
 
 .header {
+  color: var(--clouddancerwhite);
   font-family: var(--font-dm-sans);
   font-size: 0.7rem;
   font-weight: 600;
@@ -47,6 +48,7 @@
 }
 
 .text {
+  color: var(--clouddancerwhite);
   font-family: var(--font-poppins);
   font-size: 0.85rem;
   font-weight: 500;
