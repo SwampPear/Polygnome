@@ -4,44 +4,43 @@ import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useMemo } from 'react'
 import styles from './PropertiesPanel.module.css'
 
+// Sliding panel for adjusting properties of nodes in the task graph interface.
 const PropertiesPanel = () => {
-  const clearSelection = useTaskEditorStore((s) => s.clearSelection)
-  const selectedNodeId = useTaskEditorStore((s) => s.selectedNodeId)
+  // node operations
   const editNode = useTaskEditorStore((s) => s.editNode)
+  const clearSelection = useTaskEditorStore((s) => s.clearSelection)
 
-  const node = useTaskEditorStore((s) =>
-    selectedNodeId ? s.nodes.find((n) => n.id === selectedNodeId) : null
-  )
-
+  // local node state
+  const selectedNodeId = useTaskEditorStore((s) => s.selectedNodeId)
+  const node = useTaskEditorStore((s) => selectedNodeId ? s.nodes.find((n) => n.id === selectedNodeId) : null)
   const isOpen = !!selectedNodeId
 
+  // safely returns title
   const title = useMemo(() => {
     if (!node) return ''
     const v = (node as any)?.title
     return typeof v === 'string' ? v : ''
   }, [node])
 
+  // safely returns prompt for prompt nodes TODO: change - bad design
   const prompt = useMemo(() => {
     if (!node) return ''
     const v = (node as any)?.data?.prompt
     return typeof v === 'string' ? v : ''
   }, [node])
 
-  const canEditPrompt = node?.type === 'prompt'
+  const canEditPrompt = node?.type === 'prompt' // TODO: also change this
 
   return (
-    <div
-      className={`${styles.sideMenu} ${isOpen ? styles.sideMenuOpen : ''}`}
-      aria-hidden={!isOpen}
-    >
-      <div className={styles.sideMenuHeader}>
-        <div className={styles.sideMenuTitle}>Node</div>
-        <button className={styles.sideMenuClose} onClick={clearSelection}>
+    <div className={isOpen ? styles.wrapperOpen : styles.wrapper} aria-hidden={!isOpen}>
+      <div className={styles.header}>
+        <div className={styles.title}>Node</div>
+        <button className={styles.close} onClick={clearSelection}>
           ✕
         </button>
       </div>
 
-      <div className={styles.sideMenuBody}>
+      <div className={styles.body}>
         {!node && (
           <div className={styles.kv}>
             <div className={styles.k}>Selected</div>
@@ -73,6 +72,7 @@ const PropertiesPanel = () => {
               />
             </div>
 
+            {/* TODO: Change this - bad design again but will work with just primary nodes for now */}
             {canEditPrompt && (
               <div className={styles.section}>
                 <div className={styles.sectionTitle}>Prompt</div>

@@ -1,4 +1,4 @@
-import SideMenu from "@/components/layout/menu/SideMenu";
+import SideMenu from '@/components/layout/menu/SideMenu';
 
 export default function RootLayout({
   children,

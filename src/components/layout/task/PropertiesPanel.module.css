@@ -1,4 +1,5 @@
-.sideMenu {
+.wrapper,
+.wrapperOpen {
   position: fixed;
   top: 0;
   right: 0;
@@ -15,12 +16,12 @@
   z-index: 998 !important; /* ensure it's above other UI */
 }
 
-.sideMenuOpen {
+.wrapperOpen {
   transform: translateX(0);
   pointer-events: auto;
 }
 
-.sideMenuHeader {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -29,12 +30,12 @@
   z-index: inherit;
 }
 
-.sideMenuTitle {
+.title {
   font-size: 14px;
   font-weight: 600;
 }
 
-.sideMenuClose {
+.close {
   border: 0;
   background: transparent;
   color: inherit;
@@ -42,7 +43,7 @@
   opacity: 0.8;
 }
 
-.sideMenuBody {
+.body {
   padding: 14px;
   z-index: 9999;
 }
