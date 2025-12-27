@@ -11,6 +11,7 @@
   white-space: nowrap;
   transition: border var(--anim-fast);
   margin-right: 6px;
+  max-width: 160px;
 }
 
 .input:focus,

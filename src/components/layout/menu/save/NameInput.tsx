@@ -1,57 +1,82 @@
 'use client'
 
 import { apiFetch } from '@/lib/api/api'
-import { useUIStore } from '@/store/ui.store'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './NameInput.module.css'
 
+// Clamps a number between two others.
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
-type Thread = {
-  id: string
-  title: string
+/**
+ * Generic, reusable NameInput.
+ * - Handles: value state, hydrate, debounced save, width calc, blur trim, saving flag.
+ * - Takes: load/save as injected behavior.
+ */
+type NameInputProps = {
+  className?: string
+  initialValue?: string
+  placeholder?: string
+  debounceMs?: number
+  minCh?: number
+  maxCh?: number
+  maxWidthPx?: number
+  style?: React.CSSProperties
+
+  // Specialized behavior injected by wrapper components
+  load?: () => Promise<string | null>
+  save?: (next: string) => Promise<void>
+
+  // Optional: let a wrapper control extra classes (like open shift)
+  savingClassName?: string
 }
 
-const NameInput = () => {
-  const open = useUIStore(s => s.sidebarOpen)
-  const params = useParams<{ slug: string }>()
-  const threadId = useMemo(() => params?.slug ?? '', [params])
-
-  const [value, setValue] = useState('Untitled')
+export const NameInput = ({
+  className,
+  initialValue = 'Untitled',
+  placeholder = 'Untitled',
+  debounceMs = 450,
+  minCh = 7,
+  maxCh = 32,
+  maxWidthPx = 160,
+  style,
+  load,
+  save,
+  savingClassName
+}: NameInputProps) => {
+  const [value, setValue] = useState(initialValue)
   const [saving, setSaving] = useState(false)
-
-  const minCh = 7
-  const maxCh = 32
 
   const width = useMemo(() => {
     const ch = clamp(value.length + 1, minCh, maxCh)
     return `${ch}ch`
-  }, [value])
+  }, [value, minCh, maxCh])
 
-  // debounce save
   const timerRef = useRef<number | null>(null)
-  const lastSavedRef = useRef<string>('Untitled')
+  const lastSavedRef = useRef<string>(initialValue)
   const hydratedRef = useRef(false)
 
-  // load thread title (initial hydrate)
+  // initial hydrate
   useEffect(() => {
-    if (!threadId) return
-
     let cancelled = false
+
+    // no loader? considered hydrated immediately
+    if (!load) {
+      hydratedRef.current = true
+      lastSavedRef.current = initialValue
+      setValue(initialValue)
+      return
+    }
 
     ;(async () => {
       try {
-        const res = await apiFetch<{ thread: Thread }>(`/thread/${threadId}`, { method: 'GET' })
-        const title = (res?.thread?.title ?? '').trim() || 'Untitled'
-
+        const next = ((await load()) ?? '').trim() || placeholder
         if (cancelled) return
 
         hydratedRef.current = true
-        lastSavedRef.current = title
-        setValue(title)
+        lastSavedRef.current = next
+        setValue(next)
       } catch {
-        // keep default Untitled
         hydratedRef.current = true
       }
     })()
@@ -59,11 +84,11 @@ const NameInput = () => {
     return () => {
       cancelled = true
     }
-  }, [threadId])
+  }, [load, initialValue, placeholder])
 
-  // save title (debounced)
+  // debounced save
   useEffect(() => {
-    if (!threadId) return
+    if (!save) return
     if (!hydratedRef.current) return
     if (value === lastSavedRef.current) return
 
@@ -75,30 +100,98 @@ const NameInput = () => {
 
       setSaving(true)
       try {
-        await apiFetch(`/thread/${threadId}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ title: next })
-        })
+        await save(next)
         lastSavedRef.current = next
       } finally {
         setSaving(false)
       }
-    }, 450)
+    }, debounceMs)
 
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
     }
-  }, [value, threadId])
+  }, [value, save, debounceMs])
+
+  const rootClass = [
+    styles.input,
+    className,
+    saving ? (savingClassName ?? styles.saving) : null
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <input
-      className={`${styles.input} ${open ? styles.inputShifted : ''} ${saving ? styles.saving : ''}`}
+      className={rootClass}
       value={value}
       onChange={e => setValue(e.target.value)}
-      onBlur={() => setValue(v => v.trim() || 'Untitled')}
-      style={{ width, maxWidth: '160px' }}
+      onBlur={() => setValue(v => v.trim() || placeholder)}
+      style={{ width, maxWidth: `${maxWidthPx}px`, ...style }}
     />
   )
+}
+
+/**
+ * Specialized NameInput wrapper: thread title
+ */
+type Thread = {
+  id: string
+  title: string
+}
+
+export const ThreadNameInput = () => {
+  const params = useParams<{ slug: string }>()
+  const threadId = useMemo(() => params?.slug ?? '', [params])
+
+  const load = useMemo(() => {
+    if (!threadId) return undefined
+    return async () => {
+      const res = await apiFetch<{ thread: Thread }>(`/thread/${threadId}`, { method: 'GET' })
+      return res?.thread?.title ?? null
+    }
+  }, [threadId])
+
+  const save = useMemo(() => {
+    if (!threadId) return undefined
+    return async (next: string) => {
+      await apiFetch(`/thread/${threadId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ title: next })
+      })
+    }
+  }, [threadId])
+
+  return <NameInput load={load} save={save} />
+}
+
+type Task = {
+  id: string
+  title: string
+}
+
+export const TaskNameInput = () => {
+  const params = useParams<{ slug: string }>()
+  const taskId = useMemo(() => params?.slug ?? '', [params])
+
+  const load = useMemo(() => {
+    if (!taskId) return undefined
+    return async () => {
+      const res = await apiFetch<{ task: Task }>(`/task/${taskId}`, { method: 'GET' })
+      return res?.task?.title ?? null
+    }
+  }, [taskId])
+
+  const save = useMemo(() => {
+    if (!taskId) return undefined
+    return async (next: string) => {
+      const res = await apiFetch(`/task/${taskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ title: next })
+      })
+    }
+  }, [taskId])
+
+  return <NameInput load={load} save={save} />
 }
 
 export default NameInput
