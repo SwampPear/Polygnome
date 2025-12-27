@@ -1,0 +1,35 @@
+.header {
+  color: var(--clouddancerwhite);
+  font-family: var(--font-dm-sans);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 8px 0 6px 12px;
+  opacity: .75;
+}
+
+.logoWrapper {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 12px;
+  width: calc(var(--menu-width-collapsed) - 4px);
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+}
+
+.divider,
+.dividerOpen {
+  background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
+  height: var(--divider-h);
+  border-radius: calc(var(--divider-h) / 2);
+  margin: 12px 6px;
+  width: calc(var(--menu-width-collapsed) - 16px);
+  transition: width var(--anim-fast);
+}
+
+.dividerOpen {
+  width: calc(var(--menu-width-expanded) - 16px);
+  transition: width var(--anim-fast);
+}

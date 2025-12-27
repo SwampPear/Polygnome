@@ -5,8 +5,10 @@ import { useUIStore } from '@/store/ui.store'
 import { useEffect, useMemo, useState } from 'react'
 import Background from './Background'
 import { ExpandingLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
+import { Divider, Header, Logo } from './Elements'
 import styles from './SideMenu.module.css'
 
+// TODO: move this to types
 type Thread = {
   id: string
   title: string
@@ -18,60 +20,24 @@ type GetThreadsResponse = {
   threads: Thread[]
 }
 
-// Menus.
-interface MenuProps {
-  open?: boolean
-}
-
-const MenuClosed = (props: MenuProps) => {
+// Menu when not expanded.
+const MenuClosed = (props: { open: boolean }) => {
   return (
     <div className={styles.wrapper}>
       <ToggleMenuButton/>
-      <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`} />
+      <Divider open={props.open}/>
       <NewThreadLink expanded={false}/>
       <NewTaskButton expanded={false}/>
       <div style={{ flex: 1 }} />
-      <div className={styles.logoWrapper}>
-        <img src='/assets/gradient.svg' alt='Polygnomic logo' className={styles.logo} />
-      </div>
+      <Logo/>
     </div>
   )
 }
 
-const MenuOpened = (props: MenuProps) => {
-  const [init, setInit] = useState(false)
-
+// Menu container for user's threads.
+const ThreadsContainer = (props: { open: boolean }) => {
   const [threads, setThreads] = useState<Thread[]>([])
-  const [threadsStatus, setThreadsStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-
-  useEffect(() => {
-    if (props.open) setInit(true)
-  }, [props.open])
-
-  // load threads when menu opens (and refresh each open)
-  useEffect(() => {
-    if (!props.open) return
-
-    const load = async () => {
-      setThreadsStatus('loading')
-      try {
-        // NOTE: implement this endpoint server-side:
-        // GET /api/v1/thread -> { threads: Thread[] }
-        const res = await apiFetch<GetThreadsResponse>('/thread', { method: 'GET' })
-        setThreads(Array.isArray(res.threads) ? res.threads : [])
-        setThreadsStatus('idle')
-      } catch {
-        setThreadsStatus('error')
-      }
-    }
-
-    load()
-  }, [props.open])
-
-  const cn = () => {
-    if (!init) return ''
-    return props.open ? styles.wrapperOverlayOnOpen : styles.wrapperOverlayOnClose
-  }
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   const threadButtons = useMemo(() => {
     const sorted = threads
@@ -81,33 +47,29 @@ const MenuOpened = (props: MenuProps) => {
     return sorted
   }, [threads])
 
+  // load threads when menu opens (and refresh each open)
+  useEffect(() => {
+    if (!props.open) return
+
+    const load = async () => {
+      setStatus('loading')
+      try {
+        const res = await apiFetch<GetThreadsResponse>('/thread', { method: 'GET' })
+        setThreads(Array.isArray(res.threads) ? res.threads : [])
+        setStatus('idle')
+      } catch {
+        setStatus('error')
+      }
+    }
+
+    load()
+  }, [props.open])
+
   return (
-    <div className={`${styles.wrapperOverlay} ${cn()}`}>
-      <ToggleMenuButton/>
-      <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`} />
-      <NewThreadLink expanded={true}/>
-      <NewTaskButton expanded={true}/>
-
-      <div className={styles.buttonHeader}>Threads</div>
-      <div className={styles.listContainer}>
-        {threadsStatus === 'loading' && (
-          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-            Loading…
-          </div>
-        )}
-
-        {threadsStatus === 'error' && (
-          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-            Failed to load threads.
-          </div>
-        )}
-
-        {threadsStatus === 'idle' && threadButtons.length === 0 && (
-          <div className={styles.buttonHeader} style={{ opacity: 0.7, fontSize: 12 }}>
-            No threads yet.
-          </div>
-        )}
-
+    <div className={styles.listContainer}>
+        {status === 'loading' && <Header>Loading...</Header>}
+        {status === 'error' && <Header>Failed to load threads.</Header>}
+        {status === 'idle' && threads.length == 0 && <Header>No threads yet.</Header>}
         {threadButtons.map(t => (
           <ExpandingLink
             key={t.id}
@@ -117,10 +79,34 @@ const MenuOpened = (props: MenuProps) => {
           />
         ))}
       </div>
+  )
+}
+
+// Menu when expanding. Has more content than closed menu.
+const MenuOpened = (props: { open: boolean }) => {
+  // for animation initializations
+  const [init, setInit] = useState(false)
+
+  // initialize animations on first open
+  useEffect(() => {
+    if (props.open) setInit(true)
+  }, [props.open])
+
+  const cn = () => {
+    if (!init) return ''
+    return props.open ? styles.wrapperOverlayOnOpen : styles.wrapperOverlayOnClose
+  }
+
+  return (
+    <div className={`${styles.wrapperOverlay} ${cn()}`}>
+      <ToggleMenuButton/>
+      <Divider open={props.open}/>
+      <NewThreadLink expanded={true}/>
+      <NewTaskButton expanded={true}/>
+      <Header>Threads</Header>
+      <ThreadsContainer open={props.open}/>
       <div style={{ flex: 1 }} />
-      <div className={styles.logoWrapper}>
-        <img src='/assets/gradient.svg' alt='Polygnomic logo' className={styles.logo} />
-      </div>
+      <Logo/>
     </div>
   )
 }

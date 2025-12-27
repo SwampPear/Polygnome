@@ -38,15 +38,6 @@
   margin-right: 12px;
 }
 
-.header {
-  color: var(--clouddancerwhite);
-  font-family: var(--font-dm-sans);
-  font-size: 0.7rem;
-  font-weight: 600;
-  margin: 8px 0 6px 12px;
-  opacity: .75;
-}
-
 .text {
   color: var(--clouddancerwhite);
   font-family: var(--font-poppins);
