@@ -15,10 +15,12 @@ export interface Node {
   data?: Record<string, unknown>
 }
 
+export type PortSide = 'left' | 'right'
+
 export type Edge = {
   id: string
-  from: { nodeId: string, side: 'left' | 'right' }
-  to: { nodeId: string, side: 'left' | 'right' }
+  from: { nodeId: string; port: PortSide }
+  to: { nodeId: string; port: PortSide }
 }
 
 export type Viewport = {

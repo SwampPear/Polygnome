@@ -17,6 +17,10 @@ const RADIUS = 4
 const RESIZE_HIT_PX = 16
 const TITLE_GAP_PX = 4
 
+// new: connection ports
+const PORT_R = 6
+const PORT_HIT_R = 12
+
 type PointerState = {
   pointerId: number
   sx: number
@@ -103,7 +107,7 @@ const wrapSvgText = (opts: {
   return clamped
 }
 
-const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
+const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   const { node } = props
 
   const editNode = useTaskEditorStore(
@@ -111,6 +115,11 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   )
 
   const selectNode = useTaskEditorStore((s) => s.selectNode)
+
+  // new: connect actions
+  const startConnect = useTaskEditorStore((s) => s.startConnect)
+  const finishConnect = useTaskEditorStore((s) => s.finishConnect)
+  const cancelConnect = useTaskEditorStore((s) => s.cancelConnect)
 
   const transform = useMemo(() => calcTransform(RULE, OFFSET, PAD, node.bounds), [node.bounds])
   const wPx = useMemo(() => calcWidth(RULE, PAD, node.bounds), [node.bounds])
@@ -133,7 +142,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     setEditingTitle(false)
   }
 
-  const cancelTitle = () => {
+  const cancelTitleEdit = () => {
     setDraftTitle((node as any)?.title ?? '')
     setEditingTitle(false)
   }
@@ -165,7 +174,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   // --- TITLE WRAP + TIGHT HITBOX ---
   const titleTextRef = useRef<SVGTextElement | null>(null)
   const [titleLines, setTitleLines] = useState<string[]>([])
-  const [titleBox, setTitleBox] = useState<{ w: number, h: number } | null>(null)
+  const [titleBox, setTitleBox] = useState<{ w: number; h: number } | null>(null)
 
   const titleFontSize = 12
   const titleLineHeight = 14
@@ -179,7 +188,6 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
 
     const measure = (s: string) => {
       try {
-        // temporarily set content to measure length
         const prev = el.textContent ?? ''
         el.textContent = s
         const len = el.getComputedTextLength()
@@ -199,12 +207,61 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
 
     setTitleLines(lines.length ? lines : ['Untitled'])
 
-    // compute tight hitbox based on longest line
-    const longest = (lines.length ? lines : ['Untitled']).reduce((a, b) => (measure(a) > measure(b) ? a : b), '')
+    const longest = (lines.length ? lines : ['Untitled']).reduce(
+      (a, b) => (measure(a) > measure(b) ? a : b),
+      ''
+    )
     const w = Math.min(titleMaxWidth, measure(longest))
     const h = (lines.length ? lines.length : 1) * titleLineHeight
     setTitleBox({ w, h })
   }, [title, wPx, editingTitle, titleMaxWidth])
+
+  // ---- connection ports (in LOCAL px space) ----
+  const portY = hPx / 2
+  const portLeftX = 0
+  const portRightX = wPx
+
+  const onPortPointerDown =
+    (side: 'left' | 'right') =>
+    (e: React.PointerEvent<SVGCircleElement>) => {
+      e.stopPropagation()
+      e.preventDefault()
+
+      // capture so we always get a pointercancel if the pointer is interrupted
+      ;(e.currentTarget as SVGCircleElement).setPointerCapture?.(e.pointerId)
+
+      selectNode(node.id)
+
+      // start preview at the port center IN WORLD px:
+      // node group is transformed by calcTransform. We can reconstruct world px of port center:
+      // world px = (bounds in grid -> rule) with the same offsets/pad math the transform uses.
+      // We avoid parsing transform string by recomputing directly from bounds.
+      const worldX =
+        (node.bounds.x * RULE) - PAD + (side === 'left' ? 0 : (node.bounds.w * RULE) + (PAD * 2))
+      const worldY =
+        (node.bounds.y * RULE) - OFFSET - PAD + (node.bounds.h * RULE) / 2 + PAD
+
+      startConnect({
+        pointerId: e.pointerId,
+        fromNodeId: node.id,
+        fromSide: side,
+        startWorld: { x: worldX, y: worldY }
+      })
+    }
+
+  const onPortPointerUp =
+    (side: 'left' | 'right') =>
+    (e: React.PointerEvent<SVGCircleElement>) => {
+      e.stopPropagation()
+      e.preventDefault()
+      finishConnect({ pointerId: e.pointerId, toNodeId: node.id, toSide: side })
+    }
+
+  const onPortPointerCancel = (e: React.PointerEvent<SVGCircleElement>) => {
+    e.stopPropagation()
+    e.preventDefault()
+    cancelConnect(e.pointerId)
+  }
 
   return (
     <>
@@ -242,6 +299,49 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
           )}
 
           <g>{props.children}</g>
+
+          {/* connection ports (hit circle + visible circle) */}
+          <g style={{ cursor: 'crosshair' }}>
+            {/* left */}
+            <circle
+              cx={portLeftX}
+              cy={portY}
+              r={PORT_HIT_R}
+              fill='transparent'
+              pointerEvents='all'
+              onPointerDown={onPortPointerDown('left')}
+              onPointerUp={onPortPointerUp('left')}
+              onPointerCancel={onPortPointerCancel}
+            />
+            <circle
+              cx={portLeftX}
+              cy={portY}
+              r={PORT_R}
+              fill='rgba(255,255,255,.82)'
+              opacity={0.9}
+              pointerEvents='none'
+            />
+
+            {/* right */}
+            <circle
+              cx={portRightX}
+              cy={portY}
+              r={PORT_HIT_R}
+              fill='transparent'
+              pointerEvents='all'
+              onPointerDown={onPortPointerDown('right')}
+              onPointerUp={onPortPointerUp('right')}
+              onPointerCancel={onPortPointerCancel}
+            />
+            <circle
+              cx={portRightX}
+              cy={portY}
+              r={PORT_R}
+              fill='rgba(255,255,255,.82)'
+              opacity={0.9}
+              pointerEvents='none'
+            />
+          </g>
 
           <rect
             x={wPx - RESIZE_HIT_PX}
@@ -283,11 +383,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
               style={{ userSelect: 'none' }}
             >
               {titleLines.map((line, i) => (
-                <tspan
-                  key={i}
-                  x={0}
-                  dy={i === 0 ? 0 : titleLineHeight}
-                >
+                <tspan key={i} x={0} dy={i === 0 ? 0 : titleLineHeight}>
                   {line}
                 </tspan>
               ))}
@@ -305,7 +401,7 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
               onBlur={commitTitle}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitTitle()
-                if (e.key === 'Escape') cancelTitle()
+                if (e.key === 'Escape') cancelTitleEdit()
                 e.stopPropagation()
               }}
               onPointerDown={(e) => e.stopPropagation()}
@@ -328,37 +424,43 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
         )}
       </g>
 
-      {interactions.menu.mounted && interactions.menu.menuPos && createPortal(
-        <Dropdown<NodeMenuAction>
-          open={interactions.menu.menuOpen}
-          onOpenChange={interactions.menu.onOpenChange}
-          items={NODE_MENU_ITEMS}
-          onSelect={interactions.menu.onMenuSelect}
-          side='right'
-          align='start'
-          sideOffset={6}
-          trigger={(
-            <button
-              type='button'
-              className={styles.contextTrigger}
-              style={{ left: interactions.menu.menuPos.x, top: interactions.menu.menuPos.y }}
-              tabIndex={-1}
-            />
-          )}
-        />,
-        document.body
-      )}
+      {interactions.menu.mounted &&
+        interactions.menu.menuPos &&
+        createPortal(
+          <Dropdown<NodeMenuAction>
+            open={interactions.menu.menuOpen}
+            onOpenChange={interactions.menu.onOpenChange}
+            items={NODE_MENU_ITEMS}
+            onSelect={interactions.menu.onMenuSelect}
+            side='right'
+            align='start'
+            sideOffset={6}
+            trigger={
+              <button
+                type='button'
+                className={styles.contextTrigger}
+                style={{ left: interactions.menu.menuPos.x, top: interactions.menu.menuPos.y }}
+                tabIndex={-1}
+              />
+            }
+          />,
+          document.body
+        )}
     </>
   )
 }
 
 // ...rest of your file unchanged
 
-
 const InputNode = ({ node }: { node: Node }) => {
   return (
     <BaseNode node={node}>
-      <foreignObject x={PAD + 10} y={PAD + 10} width={Math.max(0, (node.bounds.w * RULE) - 20)} height={Math.max(0, (node.bounds.h * RULE) - 20)}>
+      <foreignObject
+        x={PAD + 10}
+        y={PAD + 10}
+        width={Math.max(0, (node.bounds.w * RULE) - 20)}
+        height={Math.max(0, (node.bounds.h * RULE) - 20)}
+      >
         <div
           style={{
             width: '100%',
@@ -385,7 +487,12 @@ const PromptNode = ({ node }: { node: Node }) => {
   const text = prompt ? prompt : 'No prompt'
   return (
     <BaseNode node={node}>
-      <foreignObject x={PAD + 10} y={PAD + 10} width={Math.max(0, (node.bounds.w * RULE) - 20)} height={Math.max(0, (node.bounds.h * RULE) - 20)}>
+      <foreignObject
+        x={PAD + 10}
+        y={PAD + 10}
+        width={Math.max(0, (node.bounds.w * RULE) - 20)}
+        height={Math.max(0, (node.bounds.h * RULE) - 20)}
+      >
         <div
           style={{
             width: '100%',
@@ -410,7 +517,12 @@ const PromptNode = ({ node }: { node: Node }) => {
 const OutputNode = ({ node }: { node: Node }) => {
   return (
     <BaseNode node={node}>
-      <foreignObject x={PAD + 10} y={PAD + 10} width={Math.max(0, (node.bounds.w * RULE) - 20)} height={Math.max(0, (node.bounds.h * RULE) - 20)}>
+      <foreignObject
+        x={PAD + 10}
+        y={PAD + 10}
+        width={Math.max(0, (node.bounds.w * RULE) - 20)}
+        height={Math.max(0, (node.bounds.h * RULE) - 20)}
+      >
         <div
           style={{
             width: '100%',

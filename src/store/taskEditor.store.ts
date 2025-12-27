@@ -9,8 +9,8 @@ export type Viewport = {
 
 type Connecting = {
   pointerId: number
-  from: { nodeId: string, side: 'left' | 'right' }
-  preview: { x: number, y: number } // WORLD px
+  from: { nodeId: string; side: 'left' | 'right' }
+  preview: { x: number; y: number } // WORLD px
 }
 
 type TaskEditorState = {
@@ -27,7 +27,7 @@ type TaskEditorState = {
   addNode: (opts?: {
     type?: NodeType
     bounds?: Partial<Bounds>
-    at?: { x: number, y: number } // grid coords
+    at?: { x: number; y: number } // grid coords
   }) => void
 
   moveNode: (id: string, dx: number, dy: number) => void
@@ -35,14 +35,15 @@ type TaskEditorState = {
 
   editNode: (id: string, patch: Partial<Node> & Record<string, any>) => void
 
+  // connecting
   connecting: Connecting | null
   startConnect: (opts: {
     pointerId: number
     fromNodeId: string
     fromSide: 'left' | 'right'
-    startWorld: { x: number, y: number }
+    startWorld: { x: number; y: number }
   }) => void
-  updateConnectPreview: (opts: { pointerId: number, world: { x: number, y: number } }) => void
+  updateConnectPreview: (opts: { pointerId: number; world: { x: number; y: number } }) => void
   finishConnect: (opts: {
     pointerId: number
     toNodeId: string
@@ -50,12 +51,15 @@ type TaskEditorState = {
   }) => void
   cancelConnect: (pointerId: number) => void
 
+  // edges
   addEdge: (edge: Omit<Edge, 'id'>) => void
   deleteEdge: (id: string) => void
+
+  // hygiene (optional but recommended)
+  pruneEdgesForNode: (nodeId: string) => void
 }
 
 const uid = () => crypto.randomUUID()
-
 const clampInt = (n: number) => (Number.isFinite(n) ? Math.round(n) : 0)
 
 export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
@@ -115,19 +119,19 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
     set((s) => ({
       nodes: s.nodes.map((n) => {
         if (n.id !== id) return n
-  
+
         const next: any = { ...n, ...patch }
-  
+
         // deep-merge data
         if ((patch as any).data) {
           next.data = { ...(n as any).data, ...(patch as any).data }
         }
-  
+
         // deep-merge bounds (nice to have)
         if ((patch as any).bounds) {
           next.bounds = { ...n.bounds, ...(patch as any).bounds }
         }
-  
+
         return next as Node
       })
     })),
@@ -147,7 +151,7 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
   updateConnectPreview: ({ pointerId, world }) => {
     set((s) => {
       if (!s.connecting || s.connecting.pointerId !== pointerId) return s
-      return { connecting: { ...s.connecting, preview: world } }
+      return { connecting: { ...s.connecting, preview: { x: world.x, y: world.y } } }
     })
   },
 
@@ -160,14 +164,23 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
 
   addEdge: (edge) => {
     const id = uid()
+
     set((s) => {
+      // no self edges
       if (edge.from.nodeId === edge.to.nodeId) return s
 
-      const dup = s.edges.some((e) =>
-        e.from.nodeId === edge.from.nodeId &&
-        e.from.side === edge.from.side &&
-        e.to.nodeId === edge.to.nodeId &&
-        e.to.side === edge.to.side
+      // both nodes must exist (prevents dangling edges)
+      const hasFrom = s.nodes.some((n) => n.id === edge.from.nodeId)
+      const hasTo = s.nodes.some((n) => n.id === edge.to.nodeId)
+      if (!hasFrom || !hasTo) return s
+
+      // prevent exact duplicates
+      const dup = s.edges.some(
+        (e) =>
+          e.from.nodeId === edge.from.nodeId &&
+          e.from.side === edge.from.side &&
+          e.to.nodeId === edge.to.nodeId &&
+          e.to.side === edge.to.side
       )
       if (dup) return s
 
@@ -181,17 +194,32 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
 
     const from = s.connecting.from
 
-    const edge =
+    // If you want “direction” to always be right -> left when possible:
+    // - right -> left : from is source, to is target
+    // - left -> right : invert (so visual flow stays consistent)
+    // - otherwise: keep as-is
+    const normalized =
       from.side === 'right' && toSide === 'left'
         ? { from, to: { nodeId: toNodeId, side: toSide } }
         : from.side === 'left' && toSide === 'right'
           ? { from: { nodeId: toNodeId, side: toSide }, to: from }
           : { from, to: { nodeId: toNodeId, side: toSide } }
 
-    get().addEdge(edge)
+    // don’t connect to itself (extra guard)
+    if (normalized.from.nodeId === normalized.to.nodeId) {
+      set({ connecting: null })
+      return
+    }
+
+    get().addEdge(normalized)
     set({ connecting: null })
   },
 
-  deleteEdge: (id) =>
-    set((s) => ({ edges: s.edges.filter((e) => e.id !== id) }))
+  deleteEdge: (id) => set((s) => ({ edges: s.edges.filter((e) => e.id !== id) })),
+
+  // optional but nice: call this if you ever delete nodes, etc.
+  pruneEdgesForNode: (nodeId) =>
+    set((s) => ({
+      edges: s.edges.filter((e) => e.from.nodeId !== nodeId && e.to.nodeId !== nodeId)
+    }))
 }))

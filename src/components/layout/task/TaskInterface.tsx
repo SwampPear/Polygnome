@@ -32,13 +32,22 @@ type DragState = {
 }
 
 const TaskInterface = () => {
-  const nodes = useTaskEditorStore(s => s.nodes)
-  const viewport = useTaskEditorStore(s => s.viewport)
-  const setViewport = useTaskEditorStore(s => s.setViewport)
-  const clearSelection = useTaskEditorStore(s => s.clearSelection)
+  const nodes = useTaskEditorStore((s) => s.nodes)
+  const viewport = useTaskEditorStore((s) => s.viewport)
+  const setViewport = useTaskEditorStore((s) => s.setViewport)
+  const clearSelection = useTaskEditorStore((s) => s.clearSelection)
 
-  // NEW: cancel edge-drag if user releases on background / leaves svg
-  const cancelConnect = useTaskEditorStore(s => (s as any).cancelConnect as ((pointerId: number) => void) | undefined)
+  // connecting support
+  const connecting = useTaskEditorStore((s) => s.connecting)
+  const updateConnectPreview = useTaskEditorStore(
+    (s) =>
+      (s as any).updateConnectPreview as
+        | ((opts: { pointerId: number; world: { x: number; y: number } }) => void)
+        | undefined
+  )
+  const cancelConnect = useTaskEditorStore(
+    (s) => (s as any).cancelConnect as ((pointerId: number) => void) | undefined
+  )
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -110,9 +119,21 @@ const TaskInterface = () => {
   useEffect(() => {
     if (!size.w || !size.h) return
     const next = clampViewport(viewport.x, viewport.y, viewport.zoom)
-    setViewport(v => ({ ...v, ...next }))
+    setViewport((v) => ({ ...v, ...next }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h])
+
+  // screen -> WORLD px (the coordinate space *inside* the <g translate/scale>)
+  const clientToWorldPx = (e: { clientX: number; clientY: number }) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (!rect) return { x: 0, y: 0 }
+    const sx = e.clientX - rect.left
+    const sy = e.clientY - rect.top
+    return {
+      x: (sx - viewport.x) / viewport.zoom,
+      y: (sy - viewport.y) / viewport.zoom
+    }
+  }
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
@@ -122,8 +143,12 @@ const TaskInterface = () => {
     const isSvg = e.target === e.currentTarget
     if (!isBackground && !isSvg) return
 
+    // IMPORTANT: don't start a pan-drag while connecting
+    if (connecting) return
+
     clearSelection()
 
+    // capture only for panning (not for connecting)
     e.currentTarget.setPointerCapture(e.pointerId)
 
     setDrag({
@@ -136,13 +161,22 @@ const TaskInterface = () => {
   }
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    // update connect preview whenever a connection is active
+    if (connecting && updateConnectPreview) {
+      updateConnectPreview({
+        pointerId: connecting.pointerId,
+        world: clientToWorldPx(e)
+      })
+    }
+
+    // pan drag
     if (!drag) return
     if (e.pointerId !== drag.pointerId) return
 
     const dx = e.clientX - drag.px
     const dy = e.clientY - drag.py
 
-    setViewport(v => {
+    setViewport((v) => {
       const next = clampViewport(drag.startX + dx, drag.startY + dy, v.zoom)
       return { ...v, ...next }
     })
@@ -159,25 +193,32 @@ const TaskInterface = () => {
     setDrag(null)
   }
 
-  // NEW: if a connection is in-progress and the user releases on empty canvas,
-  // cancel it so the preview line disappears.
-  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    endDrag(e)
+  // Cancel a connect-drag if user releases on empty canvas
+  const maybeCancelConnectOnCanvas = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!connecting || !cancelConnect) return
 
     const t = e.target as HTMLElement
     const isBackground = t.dataset?.bg === '1'
     const isSvg = e.target === e.currentTarget
-    if ((isBackground || isSvg) && cancelConnect) cancelConnect(e.pointerId)
+
+    // if the pointerup happened on a port, that handler will stopPropagation,
+    // so we only see pointerup here for background/svg.
+    if (isBackground || isSvg) cancelConnect(connecting.pointerId)
+  }
+
+  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    endDrag(e)
+    maybeCancelConnectOnCanvas(e)
   }
 
   const onPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
     endDrag(e)
-    if (cancelConnect) cancelConnect(e.pointerId)
+    if (connecting && cancelConnect) cancelConnect(connecting.pointerId)
   }
 
   const onPointerLeave = (e: React.PointerEvent<SVGSVGElement>) => {
     endDrag(e)
-    if (cancelConnect) cancelConnect(e.pointerId)
+    if (connecting && cancelConnect) cancelConnect(connecting.pointerId)
   }
 
   const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
@@ -203,7 +244,7 @@ const TaskInterface = () => {
       const nextY = my - wy * nextZoom
 
       const next = clampViewport(nextX, nextY, nextZoom)
-      setViewport(v => ({ ...v, ...next }))
+      setViewport((v) => ({ ...v, ...next }))
       return
     }
 
@@ -211,12 +252,11 @@ const TaskInterface = () => {
     const panY = e.shiftKey ? 0 : e.deltaY
 
     const next = clampViewport(viewport.x - panX, viewport.y - panY, viewport.zoom)
-    setViewport(v => ({ ...v, ...next }))
+    setViewport((v) => ({ ...v, ...next }))
   }
 
   return (
     <>
-      {/* BACKGROUND CANVAS LAYER (z-index: -1) */}
       <div className={styles.wrapper}>
         <svg
           ref={svgRef}
@@ -245,8 +285,10 @@ const TaskInterface = () => {
               height={WORLD.height * RULE}
               fill='url(#dots)'
             />
+
             <TaskEdges />
-            {nodes.map(node => (
+
+            {nodes.map((node) => (
               <TaskNode key={node.id} node={node} />
             ))}
           </g>
