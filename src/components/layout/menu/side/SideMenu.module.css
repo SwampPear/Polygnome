@@ -1,22 +1,4 @@
-/* background */
-.background {
-  width: var(--menu-width-collapsed);
-}
 
-.background {
-  position: absolute;
-  top: var(--menu-offset);
-  left: var(--menu-offset);
-  height: calc(100vh - (var(--menu-offset) * 2));
-  width: var(--menu-width-collapsed);
-  border-radius: var(--menu-radius);
-  transition: width var(--anim-fast);
-}
-
-.backgroundOpen {
-  width: var(--menu-width-expanded);
-  transition: width var(--anim-fast);
-}
 
 /* button divider */
 .divider {

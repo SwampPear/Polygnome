@@ -1,11 +1,10 @@
 'use client'
 
-import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
-import Frosted from '@/components/ui/frosted/Frosted'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
-import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import Background from './Background'
+import { ExpandingLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
 import styles from './SideMenu.module.css'
 
 type Thread = {
@@ -19,74 +18,18 @@ type GetThreadsResponse = {
   threads: Thread[]
 }
 
-// Expanding background.
-const Background = (props: { open: boolean }) => {
-  return (
-    <div className={`${styles.background} ${props.open ? styles.backgroundOpen : ''}`}>
-      <Frosted />
-    </div>
-  )
-}
-
-// Menu buttons.
-interface ButtonProps {
-  expanded?: boolean
-  onClick?: () => void
-  href?: string
-  text?: string
-  cmd?: string
-  children?: React.ReactNode
-  className?: string
-}
-
-// Handles menu visibility.
-const ToggleMenuButton = (props: ButtonProps) => {
-  return (
-    <button className={styles.button} onClick={props.onClick}>
-      <SideMenuIcon className={styles.buttonIcon} />
-    </button>
-  )
-}
-
-// Handles routing to new thread page.
-const Button = (props: ButtonProps) => {
-  if (props.onClick && props.href) throw new Error('onClick and href can\'t both be set.')
-
-  if (props.expanded) {
-    return (
-      <Link className={`${styles.buttonExpanded} ${props.className ?? ''}`} href={props.href as string}>
-        {props.children}
-        <span className={styles.buttonText}>{props.text}</span>
-        <div style={{ flex: 1 }} />
-        <span className={styles.buttonCmd}>{props.cmd ? `⌘${props.cmd}` : ''}</span>
-      </Link>
-    )
-  }
-
-  return (
-    <Link className={`${styles.button} ${props.className ?? ''}`} href={props.href as string}>
-      {props.children}
-    </Link>
-  )
-}
-
 // Menus.
 interface MenuProps {
   open?: boolean
-  toggleMenuOnClick?: () => void
 }
 
 const MenuClosed = (props: MenuProps) => {
   return (
     <div className={styles.wrapper}>
-      <ToggleMenuButton onClick={props.toggleMenuOnClick} />
+      <ToggleMenuButton/>
       <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`} />
-      <Button href='/thread/new'>
-        <ChatIcon className={styles.buttonIcon} />
-      </Button>
-      <Button href='/task/new'>
-        <TaskIcon className={styles.buttonIcon} />
-      </Button>
+      <NewThreadLink expanded={false}/>
+      <NewTaskButton expanded={false}/>
       <div style={{ flex: 1 }} />
       <div className={styles.logoWrapper}>
         <img src='/assets/gradient.svg' alt='Polygnomic logo' className={styles.logo} />
@@ -140,15 +83,10 @@ const MenuOpened = (props: MenuProps) => {
 
   return (
     <div className={`${styles.wrapperOverlay} ${cn()}`}>
-      <ToggleMenuButton onClick={props.toggleMenuOnClick} />
+      <ToggleMenuButton/>
       <div className={`${styles.divider} ${props.open ? styles.dividerOpen : ''}`} />
-
-      <Button href='/thread/new' expanded text='New Thread' cmd='K'>
-        <ChatIcon className={styles.buttonIcon} />
-      </Button>
-      <Button href='/task/new' expanded text='New Task' cmd='T'>
-        <TaskIcon className={styles.buttonIcon} />
-      </Button>
+      <NewThreadLink expanded={true}/>
+      <NewTaskButton expanded={true}/>
 
       <div className={styles.buttonHeader}>Threads</div>
       <div className={styles.listContainer}>
@@ -171,7 +109,7 @@ const MenuOpened = (props: MenuProps) => {
         )}
 
         {threadButtons.map(t => (
-          <Button
+          <ExpandingLink
             key={t.id}
             href={`/thread/${t.id}`}
             expanded
@@ -189,13 +127,12 @@ const MenuOpened = (props: MenuProps) => {
 
 const SideMenu = () => {
   const open = useUIStore(s => s.sidebarOpen)
-  const toggleSidebar = useUIStore(s => s.toggleSidebar)
 
   return (
     <>
       <Background open={open} />
-      <MenuClosed open={open} toggleMenuOnClick={toggleSidebar} />
-      <MenuOpened open={open} toggleMenuOnClick={toggleSidebar} />
+      <MenuClosed open={open} />
+      <MenuOpened open={open} />
     </>
   )
 }

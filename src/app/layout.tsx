@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { DM_Sans, Poppins } from 'next/font/google'
 import './globals.css'
 
+// fonts
 const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-dm-sans',
@@ -16,16 +17,17 @@ const poppins = Poppins({
   display: 'swap'
 })
 
+// metadata
 export const metadata: Metadata = {
   title: "Polygnomic",
   description: "TODO: replace description, add more meta",
 }
 
-export default function RootLayout({
+const Layout = ({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>) => {
   return (
     <html lang="en">
       <body className={`${dmSans.variable} ${poppins.variable}`}>
@@ -36,3 +38,5 @@ export default function RootLayout({
     </html>
   )
 }
+
+export default Layout

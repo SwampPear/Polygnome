@@ -1,10 +1,10 @@
-import SideMenu from '@/components/layout/menu/SideMenu';
+import SideMenu from '@/components/layout/menu/side/SideMenu';
 
-export default function RootLayout({
+const Layout = ({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>) => {
   return (
     <main>
       <SideMenu/>
@@ -12,3 +12,5 @@ export default function RootLayout({
     </main>
   )
 }
+
+export default Layout

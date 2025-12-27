@@ -1,0 +1,66 @@
+.button,
+.buttonExpanded {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: var(--btn-offset);
+  height: calc(var(--menu-width-collapsed) - 14px);
+  border: var(--btn-border) solid transparent;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--coolgray);
+}
+
+.button:hover,
+.buttonExpanded:hover {
+  border-color: var(--dullblack);
+}
+
+.button {
+  width: calc(var(--menu-width-collapsed) - (var(--menu-padding) * 4))
+}
+
+.buttonExpanded {
+  justify-content: left;
+  padding: 0 10px;
+  width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4))
+}
+
+.icon {
+  color: var(--clouddancerwhite);
+  width: .875rem;
+  height: .875rem;
+  opacity: 1 !important;
+}
+
+.buttonExpanded > .icon {
+  margin-right: 12px;
+}
+
+.header {
+  font-family: var(--font-dm-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin: 8px 0 6px 12px;
+  opacity: .75;
+}
+
+.text {
+  font-family: var(--font-poppins);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.cmd {
+  display: none;
+}
+
+.buttonExpanded:hover > .cmd {
+  color: var(--coolgray);
+  display: block;
+  font-family: var(--font-poppins);
+  font-size: 0.825rem;
+  font-weight: 600;
+  padding-left: 12px;
+}

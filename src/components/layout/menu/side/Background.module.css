@@ -1,0 +1,17 @@
+.wrapper,
+.wrapperOpen {
+  position: absolute;
+  top: var(--menu-offset);
+  left: var(--menu-offset);
+  height: calc(100vh - (var(--menu-offset) * 2));
+  border-radius: var(--menu-radius);
+  transition: width var(--anim-fast);
+}
+
+.wrapper {
+  width: var(--menu-width-collapsed);
+}
+
+.wrapperOpen {
+  width: var(--menu-width-expanded);
+}
