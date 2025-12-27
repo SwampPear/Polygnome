@@ -211,6 +211,10 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   const portLeftX = 0
   const portRightX = wPx
 
+  // ✅ input: right only, output: left only, process: both
+  const showLeftPort = node.type !== 'input'
+  const showRightPort = node.type !== 'output'
+
   const startWorldForSide = (side: 'left' | 'right') => {
     const worldX =
       (node.bounds.x * RULE) - PAD + (side === 'left' ? 0 : (node.bounds.w * RULE) + (PAD * 2))
@@ -281,51 +285,59 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
 
           {/* connection ports */}
           <g style={{ cursor: 'crosshair' }}>
-            {/* left hit */}
-            <circle
-              data-port='1'
-              data-nodeid={node.id}
-              data-side='left'
-              cx={portLeftX}
-              cy={portY}
-              r={PORT_HIT_R}
-              fill='transparent'
-              pointerEvents='all'
-              onPointerDown={onPortPointerDown('left')}
-              onPointerCancel={onPortPointerCancel}
-            />
-            {/* left visible */}
-            <circle
-              cx={portLeftX}
-              cy={portY}
-              r={PORT_R}
-              fill='rgba(255,255,255,.82)'
-              opacity={0.9}
-              pointerEvents='none'
-            />
+            {showLeftPort && (
+              <>
+                {/* left hit */}
+                <circle
+                  data-port='1'
+                  data-nodeid={node.id}
+                  data-side='left'
+                  cx={portLeftX}
+                  cy={portY}
+                  r={PORT_HIT_R}
+                  fill='transparent'
+                  pointerEvents='all'
+                  onPointerDown={onPortPointerDown('left')}
+                  onPointerCancel={onPortPointerCancel}
+                />
+                {/* left visible */}
+                <circle
+                  cx={portLeftX}
+                  cy={portY}
+                  r={PORT_R}
+                  fill='rgba(255,255,255,.82)'
+                  opacity={0.9}
+                  pointerEvents='none'
+                />
+              </>
+            )}
 
-            {/* right hit */}
-            <circle
-              data-port='1'
-              data-nodeid={node.id}
-              data-side='right'
-              cx={portRightX}
-              cy={portY}
-              r={PORT_HIT_R}
-              fill='transparent'
-              pointerEvents='all'
-              onPointerDown={onPortPointerDown('right')}
-              onPointerCancel={onPortPointerCancel}
-            />
-            {/* right visible */}
-            <circle
-              cx={portRightX}
-              cy={portY}
-              r={PORT_R}
-              fill='rgba(255,255,255,.82)'
-              opacity={0.9}
-              pointerEvents='none'
-            />
+            {showRightPort && (
+              <>
+                {/* right hit */}
+                <circle
+                  data-port='1'
+                  data-nodeid={node.id}
+                  data-side='right'
+                  cx={portRightX}
+                  cy={portY}
+                  r={PORT_HIT_R}
+                  fill='transparent'
+                  pointerEvents='all'
+                  onPointerDown={onPortPointerDown('right')}
+                  onPointerCancel={onPortPointerCancel}
+                />
+                {/* right visible */}
+                <circle
+                  cx={portRightX}
+                  cy={portY}
+                  r={PORT_R}
+                  fill='rgba(255,255,255,.82)'
+                  opacity={0.9}
+                  pointerEvents='none'
+                />
+              </>
+            )}
           </g>
 
           <rect
