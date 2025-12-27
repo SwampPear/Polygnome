@@ -62,3 +62,48 @@
   font-size: 13px;
   word-break: break-word;
 }
+
+.section {
+  margin-top: 16px;
+}
+
+.sectionTitle {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-bottom: 8px;
+}
+
+.textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 140px;
+
+  padding: 10px 12px;
+  border-radius: 10px;
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.92);
+
+  outline: none;
+}
+
+.textarea:focus {
+  border-color: rgba(120, 180, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(120, 180, 255, 0.12);
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.92);
+  outline: none;
+}
+
+.input:focus {
+  border-color: rgba(120, 180, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(120, 180, 255, 0.12);
+}

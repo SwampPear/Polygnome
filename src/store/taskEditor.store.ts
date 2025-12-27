@@ -16,6 +16,10 @@ type TaskEditorState = {
   }) => void
   moveNode: (id: string, dx: number, dy: number) => void
   resizeNode: (id: string, dw: number, dh: number) => void
+  editNode: (
+    id: string,
+    patch: Partial<Omit<Node, 'id'>> | ((prev: Node) => Node)
+  ) => void
 
   deleteNode: (id: string) => void
 
@@ -79,7 +83,14 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
         }
       })
     })),
-
+  editNode: (id, patch) =>
+    set((s) => ({
+      nodes: s.nodes.map((n) => {
+        if (n.id !== id) return n
+        if (typeof patch === 'function') return patch(n)
+        return { ...n, ...patch }
+      })
+    })),
   deleteNode: (id) =>
     set(s => {
       const nextNodes = s.nodes.filter(n => n.id !== id)
@@ -97,5 +108,5 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
     }),
 
   selectNode: (id) => set({ selectedNodeId: id }),
-  clearSelection: () => set({ selectedNodeId: null })
+  clearSelection: () => set({ selectedNodeId: null }),
 }))

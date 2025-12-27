@@ -34,6 +34,13 @@ const NODE_MENU_ITEMS: DropdownItem<NodeMenuAction>[] = [
   { id: 'delete', label: 'Delete' }
 ]
 
+// simple 1-line truncation helper for SVG <text>
+const ellipsize = (s: string, max = 28) => {
+  const str = (s ?? '').trim()
+  if (str.length <= max) return str
+  return `${str.slice(0, max - 1)}…`
+}
+
 const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   const { node } = props
 
@@ -79,6 +86,16 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     () => calcSideStripePath(RULE, PAD, RADIUS, node.bounds),
     [node.bounds]
   )
+
+  const title = useMemo(() => {
+    const v = (node as any)?.title
+    return typeof v === 'string' && v.trim() ? v : 'Untitled'
+  }, [node])
+
+  const prompt = useMemo(() => {
+    const v = (node as any)?.data?.prompt
+    return typeof v === 'string' ? v : ''
+  }, [node])
 
   const onPointerDownMove = (e: React.PointerEvent<SVGGElement>) => {
     e.stopPropagation()
@@ -186,22 +203,18 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
 
   const onMenuSelect = (id: NodeMenuAction) => {
     if (id === 'delete') {
-      // close menu first (feels snappier)
       setMenuOpen(false)
       setMenuPos(null)
 
-      // if your store doesn't yet have deleteNode, fail loudly in dev
       if (!deleteNode) {
         throw new Error('useTaskEditorStore is missing deleteNode(id: string)')
       }
 
-      // delete + clear selection if it was selected
       deleteNode(node.id)
       if (selectedNodeId === node.id) clearSelection()
       return
     }
 
-    // placeholders for later
     if (id === 'duplicate') {
       console.log('duplicate node', node.id)
     }
@@ -211,6 +224,11 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
     setMenuOpen(open)
     if (!open) setMenuPos(null)
   }
+
+  // layout constants for text inside the node
+  const contentX = PAD + 12
+  const titleY = PAD + 18
+  const promptY = PAD + 38
 
   return (
     <>
@@ -246,6 +264,28 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
             pointerEvents='none'
           />
         )}
+
+        {/* title + prompt preview */}
+        <text
+          x={contentX}
+          y={titleY}
+          fontSize={12}
+          fontWeight={600}
+          fill='rgba(255,255,255,.92)'
+          pointerEvents='none'
+        >
+          {ellipsize(title, 26)}
+        </text>
+
+        <text
+          x={contentX}
+          y={promptY}
+          fontSize={11}
+          fill='rgba(255,255,255,.68)'
+          pointerEvents='none'
+        >
+          {ellipsize(prompt || (node.type === 'input' ? 'No prompt' : ''), 34)}
+        </text>
 
         {props.children}
 

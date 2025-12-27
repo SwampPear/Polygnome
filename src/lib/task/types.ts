@@ -11,7 +11,10 @@ export interface Node {
   id: string
   type: NodeType
   bounds: Bounds
+  title?: string
+  data?: Record<string, unknown>
 }
+
 
 export interface Edge {
   a: Node
