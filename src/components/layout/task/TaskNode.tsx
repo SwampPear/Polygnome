@@ -230,6 +230,31 @@ const BaseNode = (props: { node: Node, children?: React.ReactNode }) => {
   const titleY = PAD + 18
   const promptY = PAD + 38
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      // don’t delete while typing in inputs/textareas/contenteditable
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName?.toLowerCase()
+      const isTyping =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        el?.isContentEditable
+
+      if (isTyping) return
+
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (!selectedNodeId) return
+      if (!deleteNode) return
+
+      e.preventDefault()
+      deleteNode(selectedNodeId)
+      clearSelection()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedNodeId, deleteNode, clearSelection])
+
   return (
     <>
       <g
