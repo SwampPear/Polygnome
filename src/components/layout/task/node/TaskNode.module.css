@@ -1,0 +1,62 @@
+/* TaskInterface.module.css */
+
+/* Fullscreen background canvas wrapper */
+.wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none; /* wrapper shouldn't capture drag/click */
+  height: 100vh;
+  width: 100vw;
+  color: rgba(255, 255, 255, 0.8); /* works on dark mode */
+}
+
+/* SVG should still capture pointer events */
+.svg {
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* critical for trackpad/pinch + pointer events */
+  overscroll-behavior: contain; /* prevent scroll chaining to body */
+}
+
+.svg circle {
+  fill: currentColor;
+  opacity: 0.1;
+}
+
+/* Node visuals */
+.nodeBG {
+  cursor: grab;
+  fill: rgba(30, 30, 30, 0.875);
+}
+
+.nodeBG:hover {
+  fill: rgba(30, 30, 30, 0.95);
+}
+
+.nodeSelectionOutline {
+  stroke: var(--chalkblue);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+}
+
+.nodeSelected .processBG {
+  /* optional: slightly brighten when selected */
+  filter: brightness(1.05);
+}
+
+.stripe
+
+/* Used for context menu positioning (if you use one) */
+.contextTrigger {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}

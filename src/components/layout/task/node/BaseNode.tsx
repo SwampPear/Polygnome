@@ -7,11 +7,11 @@ import { useNodeInteractions } from '@/lib/task/useNodeInteractions'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import styles from './TaskInterface.module.css'
+import styles from './TaskNode.module.css'
 
-const RULE = 20
-const OFFSET = 10
-const PAD = 4
+export const RULE = 20
+export const OFFSET = 10
+export const PAD = 4
 const RADIUS = 4
 
 const RESIZE_HIT_PX = 16
@@ -45,7 +45,7 @@ const getTitle = (node: Node) => {
   return typeof v === 'string' && v.trim() ? v : 'Untitled'
 }
 
-const getPrompt = (node: Node) => {
+export const getPrompt = (node: Node) => {
   const v = (node as any)?.data?.prompt
   return typeof v === 'string' ? v : ''
 }
@@ -433,111 +433,4 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   )
 }
 
-// ...rest of your file unchanged
-
-const InputNode = ({ node }: { node: Node }) => {
-  return (
-    <BaseNode node={node}>
-      <foreignObject
-        x={PAD + 10}
-        y={PAD + 10}
-        width={Math.max(0, (node.bounds.w * RULE) - 20)}
-        height={Math.max(0, (node.bounds.h * RULE) - 20)}
-      >
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            fontSize: '11px',
-            lineHeight: '14px',
-            color: 'rgba(255,255,255,.68)',
-            userSelect: 'none',
-            pointerEvents: 'none',
-            overflow: 'hidden',
-            wordBreak: 'break-word',
-            whiteSpace: 'normal'
-          }}
-        >
-          Input
-        </div>
-      </foreignObject>
-    </BaseNode>
-  )
-}
-
-const PromptNode = ({ node }: { node: Node }) => {
-  const prompt = getPrompt(node)
-  const text = prompt ? prompt : 'No prompt'
-  return (
-    <BaseNode node={node}>
-      <foreignObject
-        x={PAD + 10}
-        y={PAD + 10}
-        width={Math.max(0, (node.bounds.w * RULE) - 20)}
-        height={Math.max(0, (node.bounds.h * RULE) - 20)}
-      >
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            fontSize: '11px',
-            lineHeight: '14px',
-            color: 'rgba(255,255,255,.68)',
-            userSelect: 'none',
-            pointerEvents: 'none',
-            overflow: 'hidden',
-            wordBreak: 'break-word',
-            whiteSpace: 'normal'
-          }}
-        >
-          {text}
-        </div>
-      </foreignObject>
-    </BaseNode>
-  )
-}
-
-const OutputNode = ({ node }: { node: Node }) => {
-  return (
-    <BaseNode node={node}>
-      <foreignObject
-        x={PAD + 10}
-        y={PAD + 10}
-        width={Math.max(0, (node.bounds.w * RULE) - 20)}
-        height={Math.max(0, (node.bounds.h * RULE) - 20)}
-      >
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            fontSize: '11px',
-            lineHeight: '14px',
-            color: 'rgba(255,255,255,.68)',
-            userSelect: 'none',
-            pointerEvents: 'none',
-            overflow: 'hidden',
-            wordBreak: 'break-word',
-            whiteSpace: 'normal'
-          }}
-        >
-          Output
-        </div>
-      </foreignObject>
-    </BaseNode>
-  )
-}
-
-const TaskNode = ({ node }: { node: Node }) => {
-  switch (node.type) {
-    case 'input':
-      return <InputNode node={node} />
-    case 'prompt':
-      return <PromptNode node={node} />
-    case 'output':
-      return <OutputNode node={node} />
-    default:
-      return null
-  }
-}
-
-export default TaskNode
+export default BaseNode

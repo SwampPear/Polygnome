@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import PropertiesPanel from './PropertiesPanel'
 import TaskEdges from './TaskEdges'
 import styles from './TaskInterface.module.css'
-import TaskNode from './TaskNode'
+import TaskNode from './node/TaskNode'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
