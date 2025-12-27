@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 
 const Page = () => {
-  redirect('/chat/new')
+  redirect('/thread/new')
 }
 
 export default Page

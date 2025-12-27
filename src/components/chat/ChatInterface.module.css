@@ -41,14 +41,14 @@
   );
   height: 64px;
   width: inherit;
-  z-index: 9999;
+  z-index: 900;
 }
 
 .fadeAfter {
   width: inherit;
   height: 48px;
   pointer-events: none;
-  z-index: 9999;
+  z-index: 900;
   margin-top: -48px;
   background: linear-gradient(
     to top,

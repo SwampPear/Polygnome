@@ -47,6 +47,8 @@
   filter: brightness(1.05);
 }
 
+.stripe
+
 /* Used for context menu positioning (if you use one) */
 .contextTrigger {
   position: fixed;

@@ -1,114 +1,125 @@
 'use client'
+
 import { PaperPlaneIcon, PlusIcon, TaskIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './ChatBar.module.css'
 
-const SendButton = (props : { onSend?: () => void, hasText: boolean }) => {
+type ChatBarProps = {
+  disabled?: boolean
+  onSubmit?: (message: string) => void
+}
+
+type ControlsProps = {
+  hasText: boolean
+  onSubmit?: () => void
+}
+
+type IconButtonProps = {
+  onClick?: () => void
+  disabled?: boolean
+  className?: string
+  children: React.ReactNode
+}
+
+const IconButton = (props: IconButtonProps) => {
   return (
-    <button className={props.hasText ? styles.sendButtonActive : styles.sendButtonInactive} onClick={props.onSend}>
-      <PaperPlaneIcon className={props.hasText ? styles.sendButtonIconActive : styles.sendButtonIconInactive}/>
+    <button
+      type="button"
+      className={props.className}
+      onClick={props.onClick}
+      disabled={props.disabled}
+    >
+      {props.children}
     </button>
   )
 }
 
-const AddResourcesButton = (props : { onSend?: () => void }) => {
+const Controls = (props: ControlsProps) => {
   return (
-    <button className={styles.button} onClick={props.onSend}>
-      <PlusIcon className={styles.buttonIcon}/>
-    </button>
-  )
-}
+    <div className={styles.controlWrapper}>
+      <IconButton className={styles.button}>
+        <PlusIcon className={styles.icon} />
+      </IconButton>
 
-const AddTaskButton = (props : { onSend?: () => void }) => {
-  return (
-    <button className={styles.button} onClick={props.onSend}>
-      <TaskIcon className={styles.buttonIcon}/>
-    </button>
-  )
-}
+      <IconButton className={styles.button}>
+        <TaskIcon className={styles.icon} />
+      </IconButton>
 
-const Controls = (props : { 
-  onSend?: () => void
-  hasText: boolean,
-}) => {
-  return (
-    <div className={styles.controlsWrapper}>
-      <AddResourcesButton/>
-      <AddTaskButton/>
-      <div style={{flex: 1}}/>
-      <SendButton hasText={props.hasText} onSend={props.onSend}/>
+      <div style={{ flex: 1 }} />
+
+      <IconButton
+        className={props.hasText ? styles.sendButtonActive : styles.sendButtonInactive}
+        onClick={props.onSubmit}
+        disabled={!props.hasText}
+      >
+        <PaperPlaneIcon className={props.hasText ? styles.sendIconActive : styles.sendIconInactive} />
+      </IconButton>
     </div>
   )
 }
 
-const ChatBox = (props : { 
-  onKeyUp?: any
-  onChange?: any
-  text: string,
-  disabled: boolean | undefined
-}) => {
-  return (
-    <textarea 
-      className={styles.textarea} 
-      spellCheck={false}
-      placeholder="What's up?"
-      value={props.text}
-      onKeyUp={props.onKeyUp}
-      onChange={props.onChange}
-      disabled={props.disabled}
-    ></textarea>
-  )
-}
+const MAX_TEXTAREA_PX = 180
 
-
-
-const ChatBar = (props: {
-  disabled?: boolean
-  onSubmit?: (message: string) => void,
-}) => {
+const ChatBar = (props: ChatBarProps) => {
   const [text, setText] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+
   const hasText = useMemo(() => text.trim().length > 0, [text])
 
-  const onKeyUp = useCallback(
-    async (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key == 'Enter') {
-        if (!e.shiftKey) {
-          e.preventDefault()
-          
-          if (!hasText) return
-  
-          const value = text
-          setText('')
-      
-          props.onSubmit?.(value)
-        }
-      }
+  const syncHeight = useCallback(() => {
+    const el = textareaRef.current
+    if (!el) return
+
+    // shrink first so deleting lines reduces height
+    el.style.height = '0px'
+
+    const next = Math.min(el.scrollHeight, MAX_TEXTAREA_PX)
+    el.style.height = `${next}px`
+    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_PX ? 'auto' : 'hidden'
+  }, [])
+
+  useEffect(() => {
+    syncHeight()
+  }, [text, syncHeight])
+
+  const submit = useCallback(() => {
+    if (!hasText || props.disabled) return
+    const value = text
+    setText('')
+    props.onSubmit?.(value)
+  }, [hasText, props.disabled, props.onSubmit, text])
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key !== 'Enter') return
+      if (e.shiftKey) return // newline
+      e.preventDefault()
+      submit()
     },
-    [text, hasText, props]
+    [submit]
   )
 
-  const onSubmit = useCallback(
-    async () => {
-      if (!hasText) return
-        
-      setText('')
-  
-      props.onSubmit?.(text)
-    },
-    [text, hasText]
-  )
-  
+  const onChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setText(e.target.value)
+  }, [])
+
   return (
     <div className={styles.wrapper}>
       <Frosted>
-        <ChatBox
-          onKeyUp={onKeyUp}
-          onChange={(e: any) => setText(e.target.value)}
-          text={text}
-          disabled={props.disabled}
-        />
-        <Controls hasText={hasText} onSend={onSubmit}/>
+        <div className={styles.inner}>
+          <textarea
+            ref={textareaRef}
+            className={styles.textarea}
+            spellCheck={false}
+            placeholder="What's up?"
+            value={text}
+            onKeyDown={onKeyDown}
+            onChange={onChange}
+            disabled={props.disabled}
+          />
+          <Controls hasText={hasText} onSubmit={submit} />
+        </div>
       </Frosted>
     </div>
   )
