@@ -1,6 +1,8 @@
 'use client'
 
+import { apiFetch } from '@/lib/api/api'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
+import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PropertiesPanel from './PropertiesPanel'
 import TaskEdges from './TaskEdges'
@@ -31,13 +33,120 @@ type DragState = {
   startY: number
 }
 
+// very loose typing for debug load
+type AnyTaskResponse =
+  | { nodes?: any[]; edges?: any[] }
+  | { task?: { nodes?: any[]; edges?: any[] } }
+
 const TaskInterface = () => {
+  const params = useParams<{ slug: string }>()
+  const taskId = useMemo(() => params?.slug ?? '', [params])
+
   const nodes = useTaskEditorStore((s) => s.nodes)
+  const edges = useTaskEditorStore((s) => s.edges)
+
   const viewport = useTaskEditorStore((s) => s.viewport)
   const setViewport = useTaskEditorStore((s) => s.setViewport)
   const clearSelection = useTaskEditorStore((s) => s.clearSelection)
 
-  // connecting support
+  // --- autosave helpers (from your store changes) ---
+  const bindTask = useTaskEditorStore((s) => (s as any).bindTask as ((id: string) => void) | undefined)
+  const unbindTask = useTaskEditorStore((s) => (s as any).unbindTask as (() => void) | undefined)
+  const saveNow = useTaskEditorStore((s) => (s as any).saveNow as (() => Promise<void>) | undefined)
+
+  const saveTickRef = useRef(0)
+  const loadedOnceRef = useRef(false)
+
+  // ✅ NEW: load task graph into Zustand on mount
+  useEffect(() => {
+    if (!taskId) return
+
+    bindTask?.(taskId)
+
+    void (async () => {
+      try {
+        // alert(`[task load] GET /task/${taskId}`)
+        const res = await apiFetch<AnyTaskResponse>(`/task/${taskId}`, { method: 'GET' })
+
+        const loadedNodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+        const loadedEdges = (res as any)?.task?.edges ?? (res as any)?.edges ?? []
+
+        // hydrate store directly (no store API needed)
+        useTaskEditorStore.setState({
+          nodes: Array.isArray(loadedNodes) ? loadedNodes : [],
+          edges: Array.isArray(loadedEdges) ? loadedEdges : []
+        })
+
+        loadedOnceRef.current = true
+        // alert(`[task load] ✅ loaded nodes=${loadedNodes?.length ?? 0} edges=${loadedEdges?.length ?? 0}`)
+      } catch (err: any) {
+        // alert(`[task load] ❌ failed: ${err?.message ?? String(err)}`)
+      }
+    })()
+
+    return () => {
+      unbindTask?.()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId])
+
+  // ✅ autosave every 5s + debug
+  useEffect(() => {
+    if (!taskId) return
+
+    const id = window.setInterval(() => {
+      saveTickRef.current += 1
+      const tick = saveTickRef.current
+
+      if (!saveNow) {
+        // alert(`[autosave] tick #${tick} saveNow is undefined`)
+        return
+      }
+
+      // if you want to avoid saving before we’ve ever loaded once:
+      if (!loadedOnceRef.current) {
+        // alert(`[autosave] tick #${tick} skipping (not loaded yet)`)
+        return
+      }
+
+      // alert(`[autosave] tick #${tick} saving nodes=${nodes.length} edges=${edges.length}`)
+
+      void (async () => {
+        try {
+          await saveNow()
+          // alert(`[autosave] ✅ saved (tick #${tick})`)
+        } catch (err: any) {
+          // alert(`[autosave] ❌ save failed: ${err?.message ?? String(err)}`)
+        }
+      })()
+    }, 5000)
+
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') {
+        // alert('[autosave] visibility flush')
+        void saveNow?.()
+      }
+    }
+
+    const onBeforeUnload = () => {
+      // alert('[autosave] beforeunload flush')
+      void saveNow?.()
+    }
+
+    window.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('beforeunload', onBeforeUnload)
+
+    return () => {
+      window.clearInterval(id)
+      void saveNow?.()
+      window.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+    // IMPORTANT: do not depend on nodes/edges or the interval will restart constantly
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId])
+
+  // --- connecting support ---
   const connecting = useTaskEditorStore((s) => s.connecting)
   const updateConnectPreview = useTaskEditorStore(
     (s) =>
@@ -129,7 +238,6 @@ const TaskInterface = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h])
 
-  // screen -> WORLD px (the coordinate space *inside* the <g translate/scale>)
   const clientToWorldPx = (e: { clientX: number; clientY: number }) => {
     const rect = svgRef.current?.getBoundingClientRect()
     if (!rect) return { x: 0, y: 0 }
@@ -141,7 +249,6 @@ const TaskInterface = () => {
     }
   }
 
-  // NEW: resolve drop target using elementFromPoint so implicit capture can't break us
   const resolvePortUnderPointer = (clientX: number, clientY: number) => {
     const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null
     if (!el) return null
@@ -164,7 +271,6 @@ const TaskInterface = () => {
     const isSvg = e.target === e.currentTarget
     if (!isBackground && !isSvg) return
 
-    // IMPORTANT: don't start a pan-drag while connecting
     if (connecting) return
 
     clearSelection()
@@ -214,7 +320,6 @@ const TaskInterface = () => {
   const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     endDrag(e)
 
-    // NEW: if connecting, decide drop target here (not on destination port)
     if (connecting && finishConnect && cancelConnect) {
       const hit = resolvePortUnderPointer(e.clientX, e.clientY)
 
@@ -227,11 +332,7 @@ const TaskInterface = () => {
       } else {
         cancelConnect(connecting.pointerId)
       }
-
-      return
     }
-
-    // otherwise, normal background release does nothing special
   }
 
   const onPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -308,19 +409,13 @@ const TaskInterface = () => {
               height={WORLD.height * RULE}
               fill='url(#dots)'
             />
-
-            {/* make sure edges never eat pointer events */}
-            <g pointerEvents='none'>
-              <TaskEdges />
-            </g>
-
+            <TaskEdges />
             {nodes.map((node) => (
               <TaskNode key={node.id} node={node} />
             ))}
           </g>
         </svg>
       </div>
-
       <PropertiesPanel />
     </>
   )
