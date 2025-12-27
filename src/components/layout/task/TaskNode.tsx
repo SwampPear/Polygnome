@@ -17,7 +17,7 @@ const RADIUS = 4
 const RESIZE_HIT_PX = 16
 const TITLE_GAP_PX = 4
 
-// new: connection ports
+// connection ports
 const PORT_R = 6
 const PORT_HIT_R = 12
 
@@ -50,8 +50,6 @@ const getPrompt = (node: Node) => {
   return typeof v === 'string' ? v : ''
 }
 
-// Wraps text into lines that fit maxWidthPx (approx by measuring actual SVG text length).
-// Returns up to maxLines lines; last line is ellipsized if needed.
 const wrapSvgText = (opts: {
   text: string
   measure: (s: string) => number
@@ -79,17 +77,14 @@ const wrapSvgText = (opts: {
       continue
     }
 
-    // current line is full, commit it
     pushLine(line)
     line = w
 
-    // stop early if we hit maxLines
     if (lines.length >= maxLines) break
   }
 
   if (lines.length < maxLines) pushLine(line)
 
-  // clamp to maxLines + ellipsize last line if still too wide
   const clamped = lines.slice(0, maxLines)
   if (clamped.length === 0) return clamped
 
@@ -116,9 +111,8 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
 
   const selectNode = useTaskEditorStore((s) => s.selectNode)
 
-  // new: connect actions
+  // connect actions
   const startConnect = useTaskEditorStore((s) => s.startConnect)
-  const finishConnect = useTaskEditorStore((s) => s.finishConnect)
   const cancelConnect = useTaskEditorStore((s) => s.cancelConnect)
 
   const transform = useMemo(() => calcTransform(RULE, OFFSET, PAD, node.bounds), [node.bounds])
@@ -128,7 +122,6 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
 
   const title = useMemo(() => getTitle(node), [node])
 
-  // inline title editing
   const [editingTitle, setEditingTitle] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
 
@@ -154,11 +147,9 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     }
   })
 
-  // centered title under node
   const titleX = wPx / 2
   const titleY = hPx + TITLE_GAP_PX + 12
 
-  // input placement (centered, under node)
   const inputW = Math.max(80, wPx)
   const inputX = (wPx - inputW) / 2
 
@@ -171,14 +162,13 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     setEditingTitle(true)
   }
 
-  // --- TITLE WRAP + TIGHT HITBOX ---
   const titleTextRef = useRef<SVGTextElement | null>(null)
   const [titleLines, setTitleLines] = useState<string[]>([])
   const [titleBox, setTitleBox] = useState<{ w: number; h: number } | null>(null)
 
   const titleFontSize = 12
   const titleLineHeight = 14
-  const titleMaxWidth = Math.max(20, wPx - 12) // keep title within node width
+  const titleMaxWidth = Math.max(20, wPx - 12)
   const titleMaxLines = 2
 
   useEffect(() => {
@@ -216,10 +206,18 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     setTitleBox({ w, h })
   }, [title, wPx, editingTitle, titleMaxWidth])
 
-  // ---- connection ports (in LOCAL px space) ----
+  // connection ports (LOCAL px)
   const portY = hPx / 2
   const portLeftX = 0
   const portRightX = wPx
+
+  const startWorldForSide = (side: 'left' | 'right') => {
+    const worldX =
+      (node.bounds.x * RULE) - PAD + (side === 'left' ? 0 : (node.bounds.w * RULE) + (PAD * 2))
+    const worldY =
+      (node.bounds.y * RULE) - OFFSET - PAD + (node.bounds.h * RULE) / 2 + PAD
+    return { x: worldX, y: worldY }
+  }
 
   const onPortPointerDown =
     (side: 'left' | 'right') =>
@@ -227,34 +225,15 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
       e.stopPropagation()
       e.preventDefault()
 
-      // capture so we always get a pointercancel if the pointer is interrupted
-      ;(e.currentTarget as SVGCircleElement).setPointerCapture?.(e.pointerId)
-
+      // IMPORTANT: do NOT setPointerCapture here or the destination port may never receive pointerup
       selectNode(node.id)
-
-      // start preview at the port center IN WORLD px:
-      // node group is transformed by calcTransform. We can reconstruct world px of port center:
-      // world px = (bounds in grid -> rule) with the same offsets/pad math the transform uses.
-      // We avoid parsing transform string by recomputing directly from bounds.
-      const worldX =
-        (node.bounds.x * RULE) - PAD + (side === 'left' ? 0 : (node.bounds.w * RULE) + (PAD * 2))
-      const worldY =
-        (node.bounds.y * RULE) - OFFSET - PAD + (node.bounds.h * RULE) / 2 + PAD
 
       startConnect({
         pointerId: e.pointerId,
         fromNodeId: node.id,
         fromSide: side,
-        startWorld: { x: worldX, y: worldY }
+        startWorld: startWorldForSide(side)
       })
-    }
-
-  const onPortPointerUp =
-    (side: 'left' | 'right') =>
-    (e: React.PointerEvent<SVGCircleElement>) => {
-      e.stopPropagation()
-      e.preventDefault()
-      finishConnect({ pointerId: e.pointerId, toNodeId: node.id, toSide: side })
     }
 
   const onPortPointerCancel = (e: React.PointerEvent<SVGCircleElement>) => {
@@ -300,19 +279,22 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
 
           <g>{props.children}</g>
 
-          {/* connection ports (hit circle + visible circle) */}
+          {/* connection ports */}
           <g style={{ cursor: 'crosshair' }}>
-            {/* left */}
+            {/* left hit */}
             <circle
+              data-port='1'
+              data-nodeid={node.id}
+              data-side='left'
               cx={portLeftX}
               cy={portY}
               r={PORT_HIT_R}
               fill='transparent'
               pointerEvents='all'
               onPointerDown={onPortPointerDown('left')}
-              onPointerUp={onPortPointerUp('left')}
               onPointerCancel={onPortPointerCancel}
             />
+            {/* left visible */}
             <circle
               cx={portLeftX}
               cy={portY}
@@ -322,17 +304,20 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
               pointerEvents='none'
             />
 
-            {/* right */}
+            {/* right hit */}
             <circle
+              data-port='1'
+              data-nodeid={node.id}
+              data-side='right'
               cx={portRightX}
               cy={portY}
               r={PORT_HIT_R}
               fill='transparent'
               pointerEvents='all'
               onPointerDown={onPortPointerDown('right')}
-              onPointerUp={onPortPointerUp('right')}
               onPointerCancel={onPortPointerCancel}
             />
+            {/* right visible */}
             <circle
               cx={portRightX}
               cy={portY}
@@ -355,7 +340,6 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
           />
         </g>
 
-        {/* title (always fits within node width, wraps, tight hitbox, not selectable) */}
         {!editingTitle && (
           <g transform={`translate(${titleX}, ${titleY})`} style={{ userSelect: 'none' }}>
             {titleBox && (
@@ -391,7 +375,6 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
           </g>
         )}
 
-        {/* inline editor */}
         {editingTitle && (
           <foreignObject x={inputX} y={hPx + TITLE_GAP_PX} width={inputW} height={24}>
             <input

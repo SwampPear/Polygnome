@@ -48,6 +48,12 @@ const TaskInterface = () => {
   const cancelConnect = useTaskEditorStore(
     (s) => (s as any).cancelConnect as ((pointerId: number) => void) | undefined
   )
+  const finishConnect = useTaskEditorStore(
+    (s) =>
+      (s as any).finishConnect as
+        | ((opts: { pointerId: number; toNodeId: string; toSide: 'left' | 'right' }) => void)
+        | undefined
+  )
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -135,6 +141,21 @@ const TaskInterface = () => {
     }
   }
 
+  // NEW: resolve drop target using elementFromPoint so implicit capture can't break us
+  const resolvePortUnderPointer = (clientX: number, clientY: number) => {
+    const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null
+    if (!el) return null
+
+    const portEl = el.closest?.('[data-port="1"]') as HTMLElement | null
+    if (!portEl) return null
+
+    const nodeId = portEl.dataset.nodeid
+    const side = portEl.dataset.side as 'left' | 'right' | undefined
+    if (!nodeId || (side !== 'left' && side !== 'right')) return null
+
+    return { nodeId, side }
+  }
+
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
 
@@ -148,7 +169,6 @@ const TaskInterface = () => {
 
     clearSelection()
 
-    // capture only for panning (not for connecting)
     e.currentTarget.setPointerCapture(e.pointerId)
 
     setDrag({
@@ -161,7 +181,6 @@ const TaskInterface = () => {
   }
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    // update connect preview whenever a connection is active
     if (connecting && updateConnectPreview) {
       updateConnectPreview({
         pointerId: connecting.pointerId,
@@ -169,7 +188,6 @@ const TaskInterface = () => {
       })
     }
 
-    // pan drag
     if (!drag) return
     if (e.pointerId !== drag.pointerId) return
 
@@ -193,22 +211,27 @@ const TaskInterface = () => {
     setDrag(null)
   }
 
-  // Cancel a connect-drag if user releases on empty canvas
-  const maybeCancelConnectOnCanvas = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!connecting || !cancelConnect) return
-
-    const t = e.target as HTMLElement
-    const isBackground = t.dataset?.bg === '1'
-    const isSvg = e.target === e.currentTarget
-
-    // if the pointerup happened on a port, that handler will stopPropagation,
-    // so we only see pointerup here for background/svg.
-    if (isBackground || isSvg) cancelConnect(connecting.pointerId)
-  }
-
   const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     endDrag(e)
-    maybeCancelConnectOnCanvas(e)
+
+    // NEW: if connecting, decide drop target here (not on destination port)
+    if (connecting && finishConnect && cancelConnect) {
+      const hit = resolvePortUnderPointer(e.clientX, e.clientY)
+
+      if (hit) {
+        finishConnect({
+          pointerId: connecting.pointerId,
+          toNodeId: hit.nodeId,
+          toSide: hit.side
+        })
+      } else {
+        cancelConnect(connecting.pointerId)
+      }
+
+      return
+    }
+
+    // otherwise, normal background release does nothing special
   }
 
   const onPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -286,7 +309,10 @@ const TaskInterface = () => {
               fill='url(#dots)'
             />
 
-            <TaskEdges />
+            {/* make sure edges never eat pointer events */}
+            <g pointerEvents='none'>
+              <TaskEdges />
+            </g>
 
             {nodes.map((node) => (
               <TaskNode key={node.id} node={node} />
