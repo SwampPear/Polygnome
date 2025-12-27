@@ -1,8 +1,8 @@
 'use client'
 
-import { useTaskEditorStore } from "@/store/taskEditor.store"
-import { useMemo } from "react"
-import styles from "./PropertiesPanel.module.css"
+import { useTaskEditorStore } from '@/store/taskEditor.store'
+import { useMemo } from 'react'
+import styles from './PropertiesPanel.module.css'
 
 const PropertiesPanel = () => {
   const clearSelection = useTaskEditorStore((s) => s.clearSelection)
@@ -14,23 +14,24 @@ const PropertiesPanel = () => {
   )
 
   const isOpen = !!selectedNodeId
-  const isInput = node?.type === "input"
 
   const title = useMemo(() => {
-    if (!node) return ""
+    if (!node) return ''
     const v = (node as any)?.title
-    return typeof v === "string" ? v : ""
+    return typeof v === 'string' ? v : ''
   }, [node])
 
   const prompt = useMemo(() => {
-    if (!node) return ""
-    const v = (node.data as any)?.prompt
-    return typeof v === "string" ? v : ""
+    if (!node) return ''
+    const v = (node as any)?.data?.prompt
+    return typeof v === 'string' ? v : ''
   }, [node])
+
+  const canEditPrompt = node?.type === 'prompt'
 
   return (
     <div
-      className={`${styles.sideMenu} ${isOpen ? styles.sideMenuOpen : ""}`}
+      className={`${styles.sideMenu} ${isOpen ? styles.sideMenuOpen : ''}`}
       aria-hidden={!isOpen}
     >
       <div className={styles.sideMenuHeader}>
@@ -67,12 +68,12 @@ const PropertiesPanel = () => {
                 className={styles.input}
                 value={title}
                 onChange={(e) => editNode(node.id, { title: e.target.value })}
-                placeholder="Untitled"
+                placeholder='Untitled'
                 spellCheck={false}
               />
             </div>
 
-            {isInput && (
+            {canEditPrompt && (
               <div className={styles.section}>
                 <div className={styles.sectionTitle}>Prompt</div>
 
@@ -80,15 +81,11 @@ const PropertiesPanel = () => {
                   className={styles.textarea}
                   value={prompt}
                   onChange={(e) =>
-                    editNode(node.id, (prev) => ({
-                      ...prev,
-                      data: {
-                        ...(prev.data ?? {}),
-                        prompt: e.target.value
-                      }
-                    }))
+                    editNode(node.id, {
+                      data: { prompt: e.target.value }
+                    })
                   }
-                  placeholder="Write a prompt..."
+                  placeholder='Write a prompt...'
                   rows={10}
                   spellCheck={false}
                 />

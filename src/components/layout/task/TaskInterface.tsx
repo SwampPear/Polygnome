@@ -3,6 +3,7 @@
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PropertiesPanel from './PropertiesPanel'
+import TaskEdges from './TaskEdges'
 import styles from './TaskInterface.module.css'
 import TaskNode from './TaskNode'
 
@@ -35,6 +36,9 @@ const TaskInterface = () => {
   const viewport = useTaskEditorStore(s => s.viewport)
   const setViewport = useTaskEditorStore(s => s.setViewport)
   const clearSelection = useTaskEditorStore(s => s.clearSelection)
+
+  // NEW: cancel edge-drag if user releases on background / leaves svg
+  const cancelConnect = useTaskEditorStore(s => (s as any).cancelConnect as ((pointerId: number) => void) | undefined)
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -155,6 +159,27 @@ const TaskInterface = () => {
     setDrag(null)
   }
 
+  // NEW: if a connection is in-progress and the user releases on empty canvas,
+  // cancel it so the preview line disappears.
+  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    endDrag(e)
+
+    const t = e.target as HTMLElement
+    const isBackground = t.dataset?.bg === '1'
+    const isSvg = e.target === e.currentTarget
+    if ((isBackground || isSvg) && cancelConnect) cancelConnect(e.pointerId)
+  }
+
+  const onPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
+    endDrag(e)
+    if (cancelConnect) cancelConnect(e.pointerId)
+  }
+
+  const onPointerLeave = (e: React.PointerEvent<SVGSVGElement>) => {
+    endDrag(e)
+    if (cancelConnect) cancelConnect(e.pointerId)
+  }
+
   const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault()
     if (!svgRef.current) return
@@ -200,9 +225,9 @@ const TaskInterface = () => {
           aria-hidden='true'
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onPointerLeave={endDrag}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onPointerLeave={onPointerLeave}
           onWheel={onWheel}
         >
           <defs>
@@ -220,7 +245,7 @@ const TaskInterface = () => {
               height={WORLD.height * RULE}
               fill='url(#dots)'
             />
-
+            <TaskEdges />
             {nodes.map(node => (
               <TaskNode key={node.id} node={node} />
             ))}
@@ -228,7 +253,7 @@ const TaskInterface = () => {
         </svg>
       </div>
 
-      <PropertiesPanel/>
+      <PropertiesPanel />
     </>
   )
 }

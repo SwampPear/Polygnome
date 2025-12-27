@@ -1,36 +1,38 @@
 'use client'
 
 import { PlusIcon } from '@/components/icon/Icon'
-import AppDropdown from '@/components/ui/dropdown/Dropdown'
+import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import Frosted from '@/components/ui/frosted/Frosted'
+import type { NodeType } from '@/lib/task/types'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import styles from './Toolbar.module.css'
 
 const RULE = 20 // must match TaskNode rule
 
-type NodeType = 'input' | 'output' | 'task' | 'note'
-
-const NODE_TYPES: { id: NodeType, label: string }[] = [
+const NODE_TYPES: DropdownItem<NodeType>[] = [
   { id: 'input', label: 'Input' },
-  { id: 'output', label: 'Output' },
-  { id: 'task', label: 'Task' },
-  { id: 'note', label: 'Note' }
+  { id: 'prompt', label: 'Prompt' },
+  { id: 'output', label: 'Output' }
 ]
 
 const CreateNodeButton = () => {
-  const addNode = useTaskEditorStore(s => s.addNode)
-  const viewport = useTaskEditorStore(s => s.viewport)
+  const addNode = useTaskEditorStore((s) => s.addNode)
+  const viewport = useTaskEditorStore((s) => s.viewport)
 
   const createAtCenter = (type: NodeType) => {
+    // screen-space center
     const screenX = window.innerWidth / 2
     const screenY = window.innerHeight / 2
 
+    // screen -> world (SVG px)
     const worldX = (screenX - viewport.x) / viewport.zoom
     const worldY = (screenY - viewport.y) / viewport.zoom
 
+    // world -> grid
     const gridX = Math.round(worldX / RULE)
     const gridY = Math.round(worldY / RULE)
 
+    // defaults (can diverge per type later)
     const w = 5
     const h = 3
 
@@ -46,9 +48,14 @@ const CreateNodeButton = () => {
   }
 
   return (
-    <AppDropdown<NodeType>
+    <Dropdown<NodeType>
       modal={false}
       ariaLabel='Create node'
+      items={NODE_TYPES}
+      onSelect={createAtCenter}
+      side='bottom'
+      align='start'
+      sideOffset={8}
       trigger={(
         <button
           className={styles.button}
@@ -58,8 +65,6 @@ const CreateNodeButton = () => {
           <PlusIcon className={styles.buttonIcon} />
         </button>
       )}
-      items={NODE_TYPES}
-      onSelect={createAtCenter}
     />
   )
 }

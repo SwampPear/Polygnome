@@ -1,65 +1,100 @@
-import { Bounds, Edge, Node, NodeType, Viewport } from '@/lib/task/types'
+import type { Bounds, Edge, Node, NodeType } from '@/lib/task/types'
 import { create } from 'zustand'
+
+export type Viewport = {
+  x: number
+  y: number
+  zoom: number
+}
+
+type Connecting = {
+  pointerId: number
+  from: { nodeId: string, side: 'left' | 'right' }
+  preview: { x: number, y: number } // WORLD px
+}
 
 type TaskEditorState = {
   nodes: Node[]
   edges: Edge[]
   viewport: Viewport
+
   selectedNodeId: string | null
+  selectNode: (id: string) => void
+  clearSelection: () => void
 
   setViewport: (next: Viewport | ((v: Viewport) => Viewport)) => void
 
   addNode: (opts?: {
     type?: NodeType
     bounds?: Partial<Bounds>
-    at?: { x: number, y: number } // world coords, convenience
+    at?: { x: number, y: number } // grid coords
   }) => void
+
   moveNode: (id: string, dx: number, dy: number) => void
   resizeNode: (id: string, dw: number, dh: number) => void
-  editNode: (
-    id: string,
-    patch: Partial<Omit<Node, 'id'>> | ((prev: Node) => Node)
-  ) => void
 
-  deleteNode: (id: string) => void
+  editNode: (id: string, patch: Partial<Node> & Record<string, any>) => void
 
-  selectNode: (id: string | null) => void
-  clearSelection: () => void
+  connecting: Connecting | null
+  startConnect: (opts: {
+    pointerId: number
+    fromNodeId: string
+    fromSide: 'left' | 'right'
+    startWorld: { x: number, y: number }
+  }) => void
+  updateConnectPreview: (opts: { pointerId: number, world: { x: number, y: number } }) => void
+  finishConnect: (opts: {
+    pointerId: number
+    toNodeId: string
+    toSide: 'left' | 'right'
+  }) => void
+  cancelConnect: (pointerId: number) => void
+
+  addEdge: (edge: Omit<Edge, 'id'>) => void
+  deleteEdge: (id: string) => void
 }
 
-const newId = () => crypto.randomUUID()
+const uid = () => crypto.randomUUID()
 
-export const useTaskEditorStore = create<TaskEditorState>(set => ({
+const clampInt = (n: number) => (Number.isFinite(n) ? Math.round(n) : 0)
+
+export const useTaskEditorStore = create<TaskEditorState>()((set, get) => ({
   nodes: [],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
-  selectedNodeId: null,
 
-  setViewport: next =>
-    set(s => ({
+  selectedNodeId: null,
+  selectNode: (id) => set({ selectedNodeId: id }),
+  clearSelection: () => set({ selectedNodeId: null }),
+
+  setViewport: (next) =>
+    set((s) => ({
       viewport: typeof next === 'function' ? next(s.viewport) : next
     })),
 
-  addNode: opts =>
-    set(s => {
-      const w = opts?.bounds?.w ?? 220
-      const h = opts?.bounds?.h ?? 120
+  addNode: (opts) => {
+    const type = opts?.type ?? 'prompt'
+    const at = opts?.at
 
-      const x = opts?.at?.x ?? opts?.bounds?.x ?? 200
-      const y = opts?.at?.y ?? opts?.bounds?.y ?? 200
+    const bounds: Bounds = {
+      x: clampInt(opts?.bounds?.x ?? at?.x ?? 10),
+      y: clampInt(opts?.bounds?.y ?? at?.y ?? 10),
+      w: clampInt(opts?.bounds?.w ?? (type === 'prompt' ? 14 : 10)),
+      h: clampInt(opts?.bounds?.h ?? 7)
+    }
 
-      const node: Node = {
-        id: newId(),
-        type: opts?.type ?? 'process',
-        bounds: { x, y, w, h }
-      }
+    const node: Node = {
+      id: uid(),
+      type,
+      bounds
+    } as Node
 
-      return { nodes: [...s.nodes, node] }
-    }),
+    set((s) => ({ nodes: [...s.nodes, node] }))
+  },
 
   moveNode: (id, dx, dy) =>
-    set(s => ({
-      nodes: s.nodes.map(n =>
+    set((s) => ({
+      nodes: s.nodes.map((n) =>
         n.id === id
           ? { ...n, bounds: { ...n.bounds, x: n.bounds.x + dx, y: n.bounds.y + dy } }
           : n
@@ -67,46 +102,96 @@ export const useTaskEditorStore = create<TaskEditorState>(set => ({
     })),
 
   resizeNode: (id, dw, dh) =>
-    set(s => ({
-      nodes: s.nodes.map(n => {
+    set((s) => ({
+      nodes: s.nodes.map((n) => {
         if (n.id !== id) return n
-
-        const minW = 4
-        const minH = 4
-
-        const nextW = Math.max(minW, n.bounds.w + dw)
-        const nextH = Math.max(minH, n.bounds.h + dh)
-
-        return {
-          ...n,
-          bounds: { ...n.bounds, w: nextW, h: nextH }
-        }
+        const w = Math.max(2, n.bounds.w + dw)
+        const h = Math.max(2, n.bounds.h + dh)
+        return { ...n, bounds: { ...n.bounds, w, h } }
       })
     })),
+
   editNode: (id, patch) =>
     set((s) => ({
       nodes: s.nodes.map((n) => {
         if (n.id !== id) return n
-        if (typeof patch === 'function') return patch(n)
-        return { ...n, ...patch }
+  
+        const next: any = { ...n, ...patch }
+  
+        // deep-merge data
+        if ((patch as any).data) {
+          next.data = { ...(n as any).data, ...(patch as any).data }
+        }
+  
+        // deep-merge bounds (nice to have)
+        if ((patch as any).bounds) {
+          next.bounds = { ...n.bounds, ...(patch as any).bounds }
+        }
+  
+        return next as Node
       })
     })),
-  deleteNode: (id) =>
-    set(s => {
-      const nextNodes = s.nodes.filter(n => n.id !== id)
 
-      // remove edges connected to this node
-      const nextEdges = s.edges.filter(e => e.a.id !== id && e.b.id !== id)
+  connecting: null,
 
-      const nextSelectedNodeId = s.selectedNodeId === id ? null : s.selectedNodeId
-
-      return {
-        nodes: nextNodes,
-        edges: nextEdges,
-        selectedNodeId: nextSelectedNodeId
+  startConnect: ({ pointerId, fromNodeId, fromSide, startWorld }) => {
+    set({
+      connecting: {
+        pointerId,
+        from: { nodeId: fromNodeId, side: fromSide },
+        preview: { x: startWorld.x, y: startWorld.y }
       }
-    }),
+    })
+  },
 
-  selectNode: (id) => set({ selectedNodeId: id }),
-  clearSelection: () => set({ selectedNodeId: null }),
+  updateConnectPreview: ({ pointerId, world }) => {
+    set((s) => {
+      if (!s.connecting || s.connecting.pointerId !== pointerId) return s
+      return { connecting: { ...s.connecting, preview: world } }
+    })
+  },
+
+  cancelConnect: (pointerId) => {
+    set((s) => {
+      if (!s.connecting || s.connecting.pointerId !== pointerId) return s
+      return { connecting: null }
+    })
+  },
+
+  addEdge: (edge) => {
+    const id = uid()
+    set((s) => {
+      if (edge.from.nodeId === edge.to.nodeId) return s
+
+      const dup = s.edges.some((e) =>
+        e.from.nodeId === edge.from.nodeId &&
+        e.from.side === edge.from.side &&
+        e.to.nodeId === edge.to.nodeId &&
+        e.to.side === edge.to.side
+      )
+      if (dup) return s
+
+      return { edges: [...s.edges, { id, ...edge }] }
+    })
+  },
+
+  finishConnect: ({ pointerId, toNodeId, toSide }) => {
+    const s = get()
+    if (!s.connecting || s.connecting.pointerId !== pointerId) return
+
+    const from = s.connecting.from
+
+    const edge =
+      from.side === 'right' && toSide === 'left'
+        ? { from, to: { nodeId: toNodeId, side: toSide } }
+        : from.side === 'left' && toSide === 'right'
+          ? { from: { nodeId: toNodeId, side: toSide }, to: from }
+          : { from, to: { nodeId: toNodeId, side: toSide } }
+
+    get().addEdge(edge)
+    set({ connecting: null })
+  },
+
+  deleteEdge: (id) =>
+    set((s) => ({ edges: s.edges.filter((e) => e.id !== id) }))
 }))

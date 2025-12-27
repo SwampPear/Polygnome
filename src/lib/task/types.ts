@@ -5,7 +5,7 @@ export type Bounds = {
   h: number
 }
 
-export type NodeType = 'input' | 'process' | 'output'
+export type NodeType = 'input' | 'prompt' | 'output'
 
 export interface Node {
   id: string
@@ -15,10 +15,10 @@ export interface Node {
   data?: Record<string, unknown>
 }
 
-
-export interface Edge {
-  a: Node
-  b: Node
+export type Edge = {
+  id: string
+  from: { nodeId: string, side: 'left' | 'right' }
+  to: { nodeId: string, side: 'left' | 'right' }
 }
 
 export type Viewport = {
