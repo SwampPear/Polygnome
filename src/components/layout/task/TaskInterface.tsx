@@ -346,7 +346,7 @@ const TaskInterface = () => {
   }
 
   const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault()
+    //e.preventDefault()
     if (!svgRef.current) return
     if (!size.w || !size.h) return
 

@@ -81,7 +81,7 @@ const ChatInterface = () => {
     // ensure bubble is visible immediately
     beginPendingAssistant()
 
-    const res = await fetch('http://127.0.0.1:4000/api/v1/llm/chat/stream', {
+    const res = await fetch('http://api.lvh.me:4000/api/v1/llm/chat/stream', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
