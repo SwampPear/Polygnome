@@ -3,7 +3,9 @@
 import { apiFetch } from '@/lib/api/api'
 import { makeDebounced } from '@/lib/task/saveDebounce'
 import type { Bounds, Edge, Node, NodeType } from '@/lib/task/types'
+import { v4 as uid } from 'uuid'
 import { create } from 'zustand'
+
 
 export type Viewport = {
   x: number
@@ -47,6 +49,7 @@ type TaskEditorState = {
   resizeNode: (id: string, dw: number, dh: number) => void
 
   editNode: (id: string, patch: Partial<Node> & Record<string, any>) => void
+  deleteNode: (id: string) => void
 
   connecting: Connecting | null
   startConnect: (opts: {
@@ -74,7 +77,6 @@ type TaskEditorState = {
   _cancelSave: () => void
 }
 
-const uid = () => crypto.randomUUID()
 const clampInt = (n: number) => (Number.isFinite(n) ? Math.round(n) : 0)
 
 // endpoint: adjust if your API differs
@@ -196,6 +198,27 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
           return next as Node
         })
       }))
+      get()._scheduleSave()
+    },
+    deleteNode: (id) => {
+      set((s) => {
+        const nextNodes = s.nodes.filter((n) => n.id !== id)
+        if (nextNodes.length === s.nodes.length) return s // no-op if not found
+    
+        const nextEdges = s.edges.filter((e) => e.from.nodeId !== id && e.to.nodeId !== id)
+    
+        const nextSelected = s.selectedNodeId === id ? null : s.selectedNodeId
+        const nextConnecting =
+          s.connecting && (s.connecting.from.nodeId === id) ? null : s.connecting
+    
+        return {
+          nodes: nextNodes,
+          edges: nextEdges,
+          selectedNodeId: nextSelected,
+          connecting: nextConnecting
+        }
+      })
+    
       get()._scheduleSave()
     },
 

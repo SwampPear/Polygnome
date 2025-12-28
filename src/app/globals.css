@@ -32,7 +32,11 @@ body {
 
 body {
   color: var(--clouddancerwhite);
-  background: var(--inkblack);
+  background:
+    radial-gradient(1100px 700px at 25% 18%, rgba(171, 68, 40, 0.04), transparent 55%),
+    radial-gradient(900px 650px at 85% 65%, rgba(125, 84, 44, 0.06), transparent 55%),
+    radial-gradient(850px 600px at 40% 85%, rgba(56, 89, 123, 0.07), transparent 55%),
+    var(--inkblack);
   font-family: var(--font-dm-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

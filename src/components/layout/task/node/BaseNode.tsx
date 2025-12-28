@@ -434,7 +434,15 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
               <button
                 type='button'
                 className={styles.contextTrigger}
-                style={{ left: interactions.menu.menuPos.x, top: interactions.menu.menuPos.y }}
+                style={{
+                  position: 'fixed',
+                  left: interactions.menu.menuPos.x,
+                  top: interactions.menu.menuPos.y,
+                  width: 1,
+                  height: 1,
+                  opacity: 0,
+                  pointerEvents: 'none'
+                }}
                 tabIndex={-1}
               />
             }
