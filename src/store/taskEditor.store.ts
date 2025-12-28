@@ -261,9 +261,9 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
         const dup = s.edges.some(
           (e) =>
             e.from.nodeId === edge.from.nodeId &&
-            e.from.side === edge.from.side &&
+            e.from.port === edge.from.port &&
             e.to.nodeId === edge.to.nodeId &&
-            e.to.side === edge.to.side
+            e.to.port === edge.to.port
         )
         if (dup) return s
 
@@ -279,16 +279,9 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
 
       const from = s.connecting.from
 
-      const normalized =
-        from.side === 'right' && toSide === 'left'
-          ? { from, to: { nodeId: toNodeId, side: toSide } }
-          : from.side === 'left' && toSide === 'right'
-            ? { from: { nodeId: toNodeId, side: toSide }, to: from }
-            : { from, to: { nodeId: toNodeId, side: toSide } }
-
-      if (normalized.from.nodeId === normalized.to.nodeId) {
-        set({ connecting: null })
-        return
+      const normalized = {
+        from: { nodeId: from.nodeId, port: from.side },
+        to: { nodeId: toNodeId, port: toSide }
       }
 
       get().addEdge(normalized)
