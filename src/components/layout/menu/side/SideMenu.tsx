@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useEffect, useMemo, useState } from 'react'
 import Background from './Background'
-import { ExpandingLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
+import { ContextMenuLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
 import { Divider, Header, Logo } from './Elements'
 import styles from './SideMenu.module.css'
 
@@ -56,7 +56,6 @@ const ThreadsContainer = (props: { open: boolean }) => {
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   }, [threads])
 
-  // load threads when menu opens (and refresh each open)
   useEffect(() => {
     if (!props.open) return
 
@@ -79,12 +78,18 @@ const ThreadsContainer = (props: { open: boolean }) => {
       {status === 'loading' && <Header>Loading...</Header>}
       {status === 'error' && <Header>Failed to load threads.</Header>}
       {status === 'idle' && threads.length === 0 && <Header>No threads yet.</Header>}
+
       {threadButtons.map(t => (
-        <ExpandingLink
+        <ContextMenuLink
           key={t.id}
           href={`/thread/${t.id}`}
-          expanded
           text={t.title?.trim() ? t.title : 'Untitled'}
+          onDelete={async () => {
+            let res = await apiFetch(`/thread/${t.id}`, { method: 'DELETE' })
+            alert(JSON.stringify(res))
+            // optimistic UI
+            setThreads(prev => prev.filter(x => x.id !== t.id))
+          }}
         />
       ))}
     </div>
@@ -102,7 +107,6 @@ const TasksContainer = (props: { open: boolean }) => {
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   }, [tasks])
 
-  // load tasks when menu opens (and refresh each open)
   useEffect(() => {
     if (!props.open) return
 
@@ -125,12 +129,16 @@ const TasksContainer = (props: { open: boolean }) => {
       {status === 'loading' && <Header>Loading...</Header>}
       {status === 'error' && <Header>Failed to load tasks.</Header>}
       {status === 'idle' && tasks.length === 0 && <Header>No tasks yet.</Header>}
+
       {taskButtons.map(t => (
-        <ExpandingLink
+        <ContextMenuLink
           key={t.id}
           href={`/task/${t.id}`}
-          expanded
           text={t.title?.trim() ? t.title : 'Untitled'}
+          onDelete={async () => {
+            setTasks(prev => prev.filter(x => x.id !== t.id))
+            await apiFetch(`/task/${t.id}`, { method: 'DELETE' })
+          }}
         />
       ))}
     </div>

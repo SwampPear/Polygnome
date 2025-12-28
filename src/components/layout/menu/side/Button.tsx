@@ -1,5 +1,7 @@
+'use client'
 
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
+import Dropdown, { DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import Link from 'next/link'
@@ -115,5 +117,70 @@ export const NewTaskButton = (props: { expanded: boolean }) => {
     <ExpandingButton onClick={onCreate} expanded={props.expanded} text="New Task" cmd="T">
       <TaskIcon className={styles.icon} />
     </ExpandingButton>
+  )
+}
+
+type ContextAction = 'delete'
+
+const CONTEXT_ITEMS: DropdownItem<ContextAction>[] = [
+  { id: 'delete', label: 'Delete' }
+]
+
+export const ContextMenuLink = (props: {
+  href: string
+  text: string
+  onDelete: () => Promise<void> | void
+}) => {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ x: number, y: number } | null>(null)
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setPos({ x: e.clientX, y: e.clientY })
+    setOpen(true)
+  }
+
+  const onOpenChange = (v: boolean) => {
+    setOpen(v)
+    if (!v) setPos(null)
+  }
+
+  const onSelect = async (id: ContextAction) => {
+    setOpen(false)
+    setPos(null)
+    if (id === 'delete') await props.onDelete()
+  }
+
+  return (
+    <div onContextMenu={onContextMenu} style={{ position: 'relative' }}>
+      <ExpandingLink href={props.href} expanded text={props.text} />
+
+      {/* anchor at mouse position so Radix can position the menu */}
+      {pos && (
+        <div
+          style={{
+            position: 'fixed',
+            left: pos.x,
+            top: pos.y,
+            width: 0,
+            height: 0,
+            zIndex: 9999
+          }}
+        >
+          <Dropdown
+            trigger={<span style={{ display: 'inline-block', width: 1, height: 1 }} />}
+            items={CONTEXT_ITEMS}
+            onSelect={onSelect}
+            open={open}
+            onOpenChange={onOpenChange}
+            align='start'
+            side='right'
+            sideOffset={8}
+            modal={false}
+          />
+        </div>
+      )}
+    </div>
   )
 }
