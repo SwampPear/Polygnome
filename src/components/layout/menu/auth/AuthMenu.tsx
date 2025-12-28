@@ -13,7 +13,7 @@ const AuthMenu = (props: { absolute: boolean }) => {
       {session?.user ? (
         <ProfileButton/> 
       ) : ( 
-        <Link className={styles.button} href='/login'>
+        <Link className={styles.button} href='http://auth.lvh.me:3001/login'>
           Log In
         </Link>
       )}

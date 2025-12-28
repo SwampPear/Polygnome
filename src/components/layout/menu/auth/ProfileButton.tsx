@@ -3,7 +3,7 @@
 import { useAuth } from '@/components/auth/AuthProvider'
 import { DownChevronIcon } from '@/components/icon/Icon'
 import Dropdown from '@/components/ui/dropdown/Dropdown'
-import { apiFetch } from '@/lib/api/api'
+import { authApiFetch } from '@/lib/api/api'
 import styles from './ProfileButton.module.css'
 
 type MenuAction = 'logout'
@@ -13,11 +13,11 @@ const ProfileButton = () => {
 
   const onLogout = async () => {
     try {
-      await apiFetch<null>('/auth/logout', { method: 'POST' })
+      await authApiFetch<null>('/logout', { method: 'POST' })
     } catch {}
 
     logout()
-    window.location.href = '/login'
+    window.location.href = 'http://auth.lvh.me:3001/login'
   }
 
   const onSelect = async (action: MenuAction) => {
