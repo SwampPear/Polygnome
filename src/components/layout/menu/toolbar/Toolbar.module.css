@@ -21,11 +21,11 @@
 }
 
 .button:hover {
-  border: 1px solid var(--dullblack)
+  border: 1px solid var(--dull-black)
 }
 
 .buttonIcon {
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   height: 16px;
   width: 16px;
 }

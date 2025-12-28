@@ -2,7 +2,7 @@
   background: transparent;
   border: 1px solid transparent;
   display: flex;
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   padding: 4px 6px 4px 6px;
   font-size: 16px;
   font-weight: 600;
@@ -17,5 +17,5 @@
 .input:focus,
 .input:hover {
   outline: none;
-  border: 1px solid var(--dullblack);
+  border: 1px solid var(--dull-black);
 }

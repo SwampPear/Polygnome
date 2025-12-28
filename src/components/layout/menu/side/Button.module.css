@@ -9,12 +9,12 @@
   border: var(--btn-border) solid transparent;
   border-radius: var(--btn-radius);
   background: transparent;
-  color: var(--coolgray);
+  color: var(--cool-gray);
 }
 
 .button:hover,
 .buttonExpanded:hover {
-  border-color: var(--dullblack);
+  border-color: var(--dull-black);
 }
 
 .button {
@@ -28,7 +28,7 @@
 }
 
 .icon {
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   width: .875rem;
   height: .875rem;
   opacity: 1 !important;
@@ -39,7 +39,7 @@
 }
 
 .text {
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   font-family: var(--font-poppins);
   font-size: 0.85rem;
   font-weight: 500;
@@ -50,7 +50,7 @@
 }
 
 .buttonExpanded:hover > .cmd {
-  color: var(--coolgray);
+  color: var(--cool-gray);
   display: block;
   font-family: var(--font-poppins);
   font-size: 0.825rem;

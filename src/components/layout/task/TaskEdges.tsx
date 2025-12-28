@@ -56,8 +56,8 @@ const TaskEdges = () => {
   return (
     <g pointerEvents='none'>
       {resolved.map(({ e, a, b }) => {
-        const start = anchorFor(a, e.from.side)
-        const end = anchorFor(b, e.to.side)
+        const start = anchorFor(a, e.from.port)
+        const end = anchorFor(b, e.to.port)
         const d = edgePath(start, end)
 
         return (

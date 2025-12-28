@@ -59,7 +59,7 @@
 }
 
 .checkInfoToast {
-  color: var(--coolgray);
+  color: var(--cool-gray);
   display: flex;
   justify-content: center;
   align-items: center;

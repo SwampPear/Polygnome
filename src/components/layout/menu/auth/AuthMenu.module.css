@@ -10,8 +10,8 @@
 }
 
 .button {
-  background: var(--clayorange);
-  color: var(--clouddancerwhite);
+  background: var(--clay-orange);
+  color: var(--clouddancer-white);
   border: none;
   border-radius: 6px;
   font-family: 'Poppins';
@@ -22,6 +22,6 @@
 }
 
 .button:hover {
-  background: var(--warmapricot);
+  background: var(--warm-apricot);
   cursor: pointer;
 }

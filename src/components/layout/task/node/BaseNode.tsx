@@ -2,7 +2,7 @@
 
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import { calcHeight, calcSideStripePath, calcTransform, calcWidth } from '@/lib/task/node'
-import type { Bounds, Node } from '@/lib/task/types'
+import type { Node } from '@/lib/task/types'
 import { useNodeInteractions } from '@/lib/task/useNodeInteractions'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -18,20 +18,8 @@ const RESIZE_HIT_PX = 16
 const TITLE_GAP_PX = 4
 
 // connection ports
-const PORT_R = 6
-const PORT_HIT_R = 12
-
-type PointerState = {
-  pointerId: number
-  sx: number
-  sy: number
-  startBounds: Bounds
-}
-
-type ContextPos = {
-  x: number
-  y: number
-}
+const PORT_R = 4
+const PORT_HIT_R = 8
 
 type NodeMenuAction = 'duplicate' | 'delete'
 

@@ -12,7 +12,7 @@
 .textarea {
   border: none;
   background: none;
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   font-family: var(--font-dm-sans);
   font-size: 1rem;
 
@@ -63,21 +63,21 @@
 }
 
 .sendButtonInactive {
-  background: var(--dullblack);
+  background: var(--dull-black);
 }
 
 .sendButtonActive {
-  background: var(--clayorange);
+  background: var(--clay-orange);
   cursor: pointer;
 }
 
 .sendButtonActive:hover {
-  background: var(--warmapricot);
+  background: var(--warm-apricot);
 }
 
 .button {
   background: none;
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
   margin-right: 4px;
   border: 1px solid transparent;
   transition: border var(--anim-fast);
@@ -85,7 +85,7 @@
 }
 
 .button:hover {
-  border-color: var(--dullblack);
+  border-color: var(--dull-black);
 }
 
 .icon,
@@ -97,9 +97,9 @@
 }
 
 .sendIconInactive {
-  color: var(--coolgray);
+  color: var(--cool-gray);
 }
 
 .sendIconActive {
-  color: var(--clouddancerwhite);
+  color: var(--clouddancer-white);
 }

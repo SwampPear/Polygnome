@@ -12,7 +12,7 @@ export const Logo = () => {
   return (
     <div className={styles.logoWrapper}>
       <Image 
-        src='/assets/gradient.svg' 
+        src='https://dcp8njs55e7tt.cloudfront.net/logos/badge/gradient.svg' 
         alt='Polygnomic logo'
         height={28} 
         width={28}/>
