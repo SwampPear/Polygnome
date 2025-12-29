@@ -5,6 +5,8 @@ import Frosted from '@/components/ui/frosted/Frosted'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import styles from './ChatBubble.module.css'
 
+type TaskNodeSummary = { id: string; type?: string; title?: string }
+
 type TaskOption = {
   id: string
   title: string
@@ -98,15 +100,35 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
   )
 }
 
-export const TaskSelectionBubble = (props: { taskTitle: string }) => {
+export const TaskSelectionBubble = (props: { taskTitle: string; nodes?: TaskNodeSummary[] }) => {
+  const lines =
+    props.nodes && props.nodes.length > 0
+      ? props.nodes.map(n => {
+          const label = n.title?.trim() || n.id
+          return `${n.type ?? 'node'} • ${label}`
+        })
+      : [
+          'Queued: validate inputs',
+          'Running: generate spec from prompt',
+          'Completed: scaffold PR branch',
+          'Pending: request code review'
+        ]
+
   return (
     <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
-      <div className={`${styles.content} ${styles.taskSearch}`}>
+      <div className={`${styles.content} ${styles.taskSelection}`}>
         <div className={styles.taskSearchHeader}>
-          <span className={styles.taskSearchTitle}>Linked task</span>
+          <span className={styles.taskSearchTitle}>{props.taskTitle || 'Untitled task'}</span>
         </div>
         <div className={styles.taskSelectionRow}>
           <div className={styles.taskSearchRowTitle}>{props.taskTitle || 'Untitled task'}</div>
+        </div>
+        <div className={styles.taskLogList}>
+          {lines.map((line, idx) => (
+            <div key={idx} className={styles.taskLogLine}>
+              {line}
+            </div>
+          ))}
         </div>
       </div>
     </div>

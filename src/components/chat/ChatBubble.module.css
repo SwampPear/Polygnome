@@ -131,8 +131,39 @@
 }
 
 .taskSelectionRow {
-  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
   border-radius: 6px;
   border: 1px solid rgba(240, 238, 233, 0.08);
   background: rgba(55, 58, 54, 0.35);
+  width: auto;
+  max-width: calc(100% - 24px);
+}
+
+.taskLogList {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taskLogLine {
+  font-family: var(--font-dm-sans);
+  font-size: 0.9rem;
+  color: var(--cool-gray);
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0 2px;
+}
+
+.taskSelection {
+  width: 100%;
+  max-width: 100%;
+  background: rgba(18, 17, 17, 0.85);
+  border: 1px solid rgba(240, 238, 233, 0.08);
+  box-shadow: none;
+  padding: 14px 16px;
 }

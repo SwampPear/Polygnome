@@ -22,6 +22,16 @@ type GetTasksResponse = {
   tasks: TaskSummary[]
 }
 
+type TaskDetailResponse = {
+  task?: {
+    id: string
+    title: string
+    nodes?: any[]
+    edges?: any[]
+  }
+  nodes?: any[]
+}
+
 const ChatInterface = () => {
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
@@ -32,6 +42,8 @@ const ChatInterface = () => {
   const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
   const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [taskQuery, setTaskQuery] = useState('')
+  const [taskDetailNodes, setTaskDetailNodes] = useState<any[]>([])
+  const [taskDetailStatus, setTaskDetailStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
@@ -89,7 +101,7 @@ const ChatInterface = () => {
   }, [taskOptions, taskQuery])
 
   const latestTaskSelection = useMemo(() => {
-    let latest: { taskTitle: string; seq: number } | null = null
+    let latest: { taskTitle: string; seq: number; taskId?: string } | null = null
     for (const e of displayEvents) {
       if (e.type !== 'task') continue
       let payload: any = null
@@ -104,7 +116,7 @@ const ChatInterface = () => {
       }
       if (payload?.kind === 'task-selection') {
         if (!latest || e.seq > latest.seq) {
-          latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq }
+          latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq, taskId: payload.taskId }
         }
       }
     }
@@ -116,6 +128,43 @@ const ChatInterface = () => {
     if (userMsgs.length === 0) return null
     return Math.max(...userMsgs.map(m => m.seq))
   }, [messages])
+
+  // Load selected task detail (nodes) when a selection exists.
+  useEffect(() => {
+    const taskId = latestTaskSelection?.taskId
+    if (!taskId) {
+      setTaskDetailNodes([])
+      setTaskDetailStatus('idle')
+      return
+    }
+
+    let aborted = false
+    setTaskDetailStatus('loading')
+    void (async () => {
+      try {
+        const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
+        if (aborted) return
+        const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+        const mapped = Array.isArray(nodes)
+          ? nodes.map((n: any) => ({
+              id: n?.id ?? '',
+              type: n?.type ?? '',
+              title: n?.title ?? ''
+            }))
+          : []
+        setTaskDetailNodes(mapped)
+        setTaskDetailStatus('idle')
+      } catch {
+        if (aborted) return
+        setTaskDetailNodes([])
+        setTaskDetailStatus('error')
+      }
+    })()
+
+    return () => {
+      aborted = true
+    }
+  }, [latestTaskSelection])
 
   const isTaskSelection = (e: ThreadEvent) => {
     if (e.type !== 'task') return false
@@ -453,7 +502,13 @@ const ChatInterface = () => {
               }
 
               if (payload?.kind === 'task-selection') {
-                return <TaskSelectionBubble key={e.id} taskTitle={payload.taskTitle ?? ''} />
+                return (
+                  <TaskSelectionBubble
+                    key={e.id}
+                    taskTitle={payload.taskTitle ?? ''}
+                    nodes={taskDetailStatus === 'error' ? [] : taskDetailNodes}
+                  />
+                )
               }
 
               // Hide search bubbles superseded by a later selection.
