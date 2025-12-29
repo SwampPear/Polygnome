@@ -21,6 +21,12 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "Polygnomic",
   description: "TODO: replace description, add more meta",
+  icons: {
+    icon: [
+      { url: 'https://dcp8njs55e7tt.cloudfront.net/favicon/favicon.ico' }
+    ],
+    apple: 'https://dcp8njs55e7tt.cloudfront.net/favicon/apple-touch-icon.png'
+  }
 }
 
 const Layout = ({
