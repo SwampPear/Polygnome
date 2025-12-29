@@ -8,11 +8,13 @@ import styles from './ChatBar.module.css'
 type ChatBarProps = {
   disabled?: boolean
   onSubmit?: (message: string) => void
+  onTaskClick?: () => void
 }
 
 type ControlsProps = {
   hasText: boolean
   onSubmit?: () => void
+  onTaskClick?: () => void
 }
 
 type IconButtonProps = {
@@ -42,7 +44,7 @@ const Controls = (props: ControlsProps) => {
         <PlusIcon className={styles.icon} />
       </IconButton>
 
-      <IconButton className={styles.button}>
+      <IconButton className={styles.button} onClick={props.onTaskClick}>
         <TaskIcon className={styles.icon} />
       </IconButton>
 
@@ -118,7 +120,7 @@ const ChatBar = (props: ChatBarProps) => {
             onChange={onChange}
             disabled={props.disabled}
           />
-          <Controls hasText={hasText} onSubmit={submit} />
+          <Controls hasText={hasText} onSubmit={submit} onTaskClick={props.onTaskClick} />
         </div>
       </Frosted>
     </div>

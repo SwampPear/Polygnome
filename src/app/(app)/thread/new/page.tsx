@@ -1,17 +1,51 @@
 'use client'
 
 import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
+import { TaskSearchBubble } from '@/components/chat/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import ChatBar from '../../../../components/chat/ChatBar'
 import styles from './page.module.css'
+
+type TaskSummary = {
+  id: string
+  title: string
+}
+
+type GetTasksResponse = {
+  tasks: TaskSummary[]
+}
 
 const Page = () => {
   const open = useUIStore(s => s.sidebarOpen)
   const router = useRouter()
   const [isCreating, setIsCreating] = useState(false)
+  const [showTaskSearch, setShowTaskSearch] = useState(false)
+  const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
+  const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [taskQuery, setTaskQuery] = useState('')
+  const taskLoadRef = useRef(false)
+
+  const filteredTasks = useMemo(() => {
+    const q = taskQuery.trim().toLowerCase()
+    if (!q) return taskOptions
+    return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
+  }, [taskOptions, taskQuery])
+
+  const ensureTasksLoaded = useCallback(async () => {
+    if (taskLoadRef.current) return
+    taskLoadRef.current = true
+    setTaskStatus('loading')
+    try {
+      const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
+      setTaskOptions(Array.isArray(res.tasks) ? res.tasks : [])
+      setTaskStatus('idle')
+    } catch {
+      setTaskStatus('error')
+    }
+  }, [])
 
   const createThread = useCallback(
     async (initialMessage: string) => {
@@ -24,7 +58,10 @@ const Page = () => {
           body: JSON.stringify({ message: initialMessage })
         })
 
-        router.push(`/thread/${res.thread.id}`)
+        const threadId = res?.thread?.id
+        if (!threadId) throw new Error('missing thread id')
+
+        router.push(`/thread/${threadId}`)
       } catch (err: any) {
         alert(err)
       } finally {
@@ -34,6 +71,39 @@ const Page = () => {
     [router, isCreating]
   )
 
+  const createThreadWithTask = useCallback(
+    async (task: TaskSummary) => {
+      if (isCreating) return
+      setIsCreating(true)
+
+      try {
+        const res: any = await apiFetch<any>('/thread', { 
+          method: 'POST',
+          body: JSON.stringify({
+            message: '',
+            type: 'task',
+            role: 'system',
+            payload: {
+              kind: 'task-selection',
+              taskId: task.id,
+              taskTitle: task.title ?? ''
+            }
+          })
+        })
+
+        const threadId = res?.thread?.id
+        if (!threadId) throw new Error('missing thread id')
+
+        router.push(`/thread/${threadId}`)
+      } catch (err: any) {
+        alert(err)
+      } finally {
+        setIsCreating(false)
+      }
+    },
+    [isCreating, router]
+  )
+
   return (
     <>
       <AuthMenu absolute/>
@@ -41,9 +111,28 @@ const Page = () => {
         <div className={styles.chatWrapper}>
           <div className={styles.newToast}>Ask Away</div>
 
+          {showTaskSearch && (
+            <TaskSearchBubble
+              query={taskQuery}
+              tasks={filteredTasks}
+              loading={taskStatus === 'loading'}
+              error={taskStatus === 'error'}
+              onQueryChange={setTaskQuery}
+              onSelect={t => {
+                setShowTaskSearch(false)
+                void createThreadWithTask(t)
+              }}
+              onClose={() => setShowTaskSearch(false)}
+            />
+          )}
+
           <ChatBar
             disabled={isCreating}
             onSubmit={createThread}
+            onTaskClick={() => {
+              void ensureTasksLoaded()
+              setShowTaskSearch(true)
+            }}
           />
         </div>
       </div>

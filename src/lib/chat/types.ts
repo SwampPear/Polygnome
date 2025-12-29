@@ -6,9 +6,10 @@ export type ThreadEvent = {
   id: string
   threadId: string
   seq: number
-  type: 'message' | string
+  type: 'message' | 'task' | string
   role?: ThreadEventRole
   content?: string
+  payload?: any
   createdAt: string
 }
 

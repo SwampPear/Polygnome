@@ -1,7 +1,7 @@
 'use client'
 
 import ChatBar from '@/components/chat/ChatBar'
-import { Bubble, PendingBubble } from '@/components/chat/ChatBubble'
+import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/components/chat/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { NDJSONChunk, PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { useParams } from 'next/navigation'
@@ -13,6 +13,15 @@ type GetEventsResponse = {
   events: ThreadEvent[]
 }
 
+type TaskSummary = {
+  id: string
+  title: string
+}
+
+type GetTasksResponse = {
+  tasks: TaskSummary[]
+}
+
 const ChatInterface = () => {
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
@@ -20,6 +29,9 @@ const ChatInterface = () => {
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [pendingAssistant, setPendingAssistant] = useState<PendingAssistant | null>(null)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
+  const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [taskQuery, setTaskQuery] = useState('')
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
@@ -29,6 +41,7 @@ const ChatInterface = () => {
 
   // prevent double-auto-generation on initial load / rerenders
   const autoRanRef = useRef(false)
+  const taskLoadRef = useRef(false)
 
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -56,10 +69,68 @@ const ChatInterface = () => {
 
   const messages = useMemo(() => {
     return events
+      .filter(e => e.threadId === threadId)
       .filter(e => e.type === 'message' && e.content)
       .slice()
       .sort((a, b) => a.seq - b.seq)
-  }, [events])
+  }, [events, threadId])
+
+  const displayEvents = useMemo(() => {
+    return events
+      .filter(e => e.threadId === threadId)
+      .slice()
+      .sort((a, b) => a.seq - b.seq)
+  }, [events, threadId])
+
+  const filteredTasks = useMemo(() => {
+    const q = taskQuery.trim().toLowerCase()
+    if (!q) return taskOptions
+    return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
+  }, [taskOptions, taskQuery])
+
+  const latestTaskSelection = useMemo(() => {
+    let latest: { taskTitle: string; seq: number } | null = null
+    for (const e of displayEvents) {
+      if (e.type !== 'task') continue
+      let payload: any = null
+      if (typeof e.payload === 'string') {
+        try {
+          payload = JSON.parse(e.payload)
+        } catch {
+          payload = null
+        }
+      } else {
+        payload = e.payload
+      }
+      if (payload?.kind === 'task-selection') {
+        if (!latest || e.seq > latest.seq) {
+          latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq }
+        }
+      }
+    }
+    return latest
+  }, [displayEvents])
+
+  const lastUserMessageSeq = useMemo(() => {
+    const userMsgs = messages.filter(m => (m.role ?? 'user') === 'user')
+    if (userMsgs.length === 0) return null
+    return Math.max(...userMsgs.map(m => m.seq))
+  }, [messages])
+
+  const isTaskSelection = (e: ThreadEvent) => {
+    if (e.type !== 'task') return false
+    let payload: any = null
+    if (typeof e.payload === 'string') {
+      try {
+        payload = JSON.parse(e.payload)
+      } catch {
+        return false
+      }
+    } else {
+      payload = e.payload
+    }
+    return payload?.kind === 'task-selection'
+  }
 
   const buildModelMessages = (evs: ThreadEvent[]) => {
     return evs
@@ -265,7 +336,11 @@ const ChatInterface = () => {
         body: JSON.stringify({ content })
       })
 
-      setEvents(prev => [...prev, createdUser])
+      // Remove any pending task search bubbles when a user sends a message before selection.
+      setEvents(prev => [
+        ...prev.filter(e => !(e.type === 'task' && !isTaskSelection(e))),
+        createdUser
+      ])
       scrollToBottom()
 
       // show pending instantly (same UX as initial auto-run)
@@ -284,6 +359,77 @@ const ChatInterface = () => {
     }
   }
 
+  const ensureTasksLoaded = async () => {
+    if (taskLoadRef.current) return
+    taskLoadRef.current = true
+    setTaskStatus('loading')
+    try {
+      const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
+      setTaskOptions(Array.isArray(res.tasks) ? res.tasks : [])
+      setTaskStatus('idle')
+    } catch {
+      setTaskStatus('error')
+    }
+  }
+
+  // Auto-load tasks whenever a task bubble is present (helps when reloading an existing thread).
+  useEffect(() => {
+    const hasTaskBubble = displayEvents.some(e => e.type === 'task')
+    if (hasTaskBubble) {
+      void ensureTasksLoaded()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayEvents])
+
+  const createTaskEvent = async () => {
+    if (!threadId) return
+
+    try {
+      const createdTaskEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'task',
+          role: 'system',
+          content: '',
+          payload: { kind: 'task-search' }
+        })
+      })
+
+      setEvents(prev => [...prev, createdTaskEvent])
+      scrollToBottom()
+    } catch (err: any) {
+      console.error('Failed to create task event', err)
+    }
+  }
+
+  const handleTaskSelect = async (task: TaskSummary) => {
+    if (!threadId) return
+
+    try {
+      const payload = {
+        kind: 'task-selection',
+        taskId: task.id,
+        taskTitle: task.title ?? ''
+      }
+
+      const createdTaskEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'task',
+          role: 'system',
+          content: '',
+          payload
+        })
+      })
+
+      setEvents(prev => [...prev, createdTaskEvent])
+      setTaskQuery('')
+      scrollToBottom()
+    } catch (err: any) {
+      console.error('Failed to create task selection event', err)
+    }
+  }
+
   return (
     <>
       <div className={styles.gutter}></div>
@@ -293,15 +439,64 @@ const ChatInterface = () => {
           {status === 'loading' && <div>Loading…</div>}
           {status === 'error' && <div>Failed to load messages.</div>}
 
-          {messages.map(e => (
-            <Bubble key={e.id} e={e} />
-          ))}
+          {displayEvents.map(e => {
+            if (e.type === 'task') {
+              let payload: any = null
+              if (typeof e.payload === 'string') {
+                try {
+                  payload = JSON.parse(e.payload)
+                } catch {
+                  payload = null
+                }
+              } else {
+                payload = e.payload
+              }
+
+              if (payload?.kind === 'task-selection') {
+                return <TaskSelectionBubble key={e.id} taskTitle={payload.taskTitle ?? ''} />
+              }
+
+              // Hide search bubbles superseded by a later selection.
+              if (latestTaskSelection && e.seq < latestTaskSelection.seq) {
+                return null
+              }
+
+              // Hide if a user message occurred after this search and before any selection.
+              if (lastUserMessageSeq && lastUserMessageSeq > e.seq && (!latestTaskSelection || lastUserMessageSeq < latestTaskSelection.seq)) {
+                return null
+              }
+
+              return (
+                <TaskSearchBubble
+                  key={e.id}
+                  query={taskQuery}
+                  tasks={filteredTasks}
+                  loading={taskStatus === 'loading'}
+                  error={taskStatus === 'error'}
+                  onQueryChange={setTaskQuery}
+                  onSelect={handleTaskSelect}
+                />
+              )
+            }
+
+            if (e.type === 'message' && e.content) {
+              return <Bubble key={e.id} e={e} />
+            }
+
+            return null
+          })}
 
           {pendingAssistant && <PendingBubble p={pendingAssistant} />}
           <div ref={bottomRef} />
         </div>
         <div className={styles.fadeAfter} />
-        <ChatBar onSubmit={sendMessage} />
+        <ChatBar
+          onSubmit={sendMessage}
+          onTaskClick={() => {
+            void ensureTasksLoaded()
+            void createTaskEvent()
+          }}
+        />
         <div className={styles.checkInfoToast}>
           AI is prone to errors. This is something we're working on. Verify important information.
         </div>
