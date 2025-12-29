@@ -120,9 +120,6 @@ export const TaskSelectionBubble = (props: { taskTitle: string; nodes?: TaskNode
         <div className={styles.taskSearchHeader}>
           <span className={styles.taskSearchTitle}>{props.taskTitle || 'Untitled task'}</span>
         </div>
-        <div className={styles.taskSelectionRow}>
-          <div className={styles.taskSearchRowTitle}>{props.taskTitle || 'Untitled task'}</div>
-        </div>
         <div className={styles.taskLogList}>
           {lines.map((line, idx) => (
             <div key={idx} className={styles.taskLogLine}>
