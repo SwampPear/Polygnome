@@ -136,8 +136,10 @@ const TasksContainer = (props: { open: boolean }) => {
           href={`/task/${t.id}`}
           text={t.title?.trim() ? t.title : 'Untitled'}
           onDelete={async () => {
+            const res = await apiFetch(`/task/${t.id}`, { method: 'DELETE' })
+            alert(JSON.stringify(res))
+            // optimistic UI
             setTasks(prev => prev.filter(x => x.id !== t.id))
-            await apiFetch(`/task/${t.id}`, { method: 'DELETE' })
           }}
         />
       ))}

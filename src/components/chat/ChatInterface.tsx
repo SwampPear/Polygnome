@@ -188,7 +188,7 @@ const ChatInterface = () => {
     scrollToBottom()
   }
 
-  // Load thread events (+ auto-trigger LLM if only one initial user message).
+  // Load thread events for the current thread.
   useEffect(() => {
     if (!threadId) return
     autoRanRef.current = false
@@ -204,25 +204,6 @@ const ChatInterface = () => {
         pendingContentRef.current = ''
         setStatus('idle')
         scrollToBottom()
-
-        const msgEvents = loaded
-          .filter(e => e.type === 'message' && e.content)
-          .slice()
-          .sort((a, b) => a.seq - b.seq)
-
-        const hasAssistant = msgEvents.some(e => e.role === 'assistant')
-        const userCount = msgEvents.filter(e => (e.role ?? 'user') === 'user').length
-
-        if (!autoRanRef.current && !hasAssistant && userCount === 1) {
-          autoRanRef.current = true
-
-          // show the pending bubble immediately on first-load auto-run
-          beginPendingAssistant()
-
-          const modelMessages = buildModelMessages(loaded)
-          await startLLMStream(modelMessages)
-          await persistAssistantFromPending()
-        }
       } catch {
         setStatus('error')
       }
@@ -232,6 +213,46 @@ const ChatInterface = () => {
     return () => stopLLMStream()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId])
+
+  // Kick off the initial assistant response (and show the pending bubble) once the first user
+  // message is loaded from the API.
+  useEffect(() => {
+    if (!threadId) return
+    if (autoRanRef.current) return
+    if (status !== 'idle') return
+
+    const threadEvents = events.filter(e => e.threadId === threadId)
+
+    const msgEvents = threadEvents
+      .filter(e => e.type === 'message' && e.content)
+      .slice()
+      .sort((a, b) => a.seq - b.seq)
+
+    const hasAssistant = msgEvents.some(e => e.role === 'assistant')
+    const userCount = msgEvents.filter(e => (e.role ?? 'user') === 'user').length
+    const shouldAutoGenerate = !hasAssistant && userCount === 1
+
+    if (!shouldAutoGenerate) return
+
+    autoRanRef.current = true
+    beginPendingAssistant()
+
+    const modelMessages = buildModelMessages(threadEvents)
+    void (async () => {
+      try {
+        await startLLMStream(modelMessages)
+        await persistAssistantFromPending()
+      } catch (err: any) {
+        setPendingAssistant({
+          tempId: `tmp_${Date.now()}`,
+          role: 'assistant',
+          content: err?.message ?? 'Failed to start assistant.',
+          status: 'error'
+        })
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, status, threadId])
 
   const sendMessage = async (text: string) => {
     if (!threadId) return
