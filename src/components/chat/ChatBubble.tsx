@@ -6,6 +6,7 @@ import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import styles from './ChatBubble.module.css'
 
 type TaskNodeSummary = { id: string; type?: string; title?: string }
+type ExecutingNodeMap = Record<string, boolean>
 
 type TaskOption = {
   id: string
@@ -26,6 +27,7 @@ type TaskSelectionBubbleProps = {
   taskTitle: string
   nodes?: TaskNodeSummary[]
   status?: 'idle' | 'loading' | 'error'
+  executingNodeIds?: ExecutingNodeMap
 }
 
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
@@ -106,14 +108,15 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
   )
 }
 
-export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle' }: TaskSelectionBubbleProps) => {
+export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle', executingNodeIds }: TaskSelectionBubbleProps) => {
   const lines = (() => {
     if (status === 'loading') return ['Loading task nodes…']
     if (status === 'error') return ['Failed to load task nodes.']
     if (nodes && nodes.length > 0) {
       return nodes.map(n => {
         const label = n.title?.trim() || n.id
-        return `${n.type ?? 'node'} • ${label}`
+        const prefix = executingNodeIds?.[n.id] ? 'Executing: ' : ''
+        return `${prefix}${n.type ?? 'node'} • ${label}`
       })
     }
     return ['No task nodes yet.']

@@ -7,8 +7,5 @@
   backdrop-filter: blur(3px);
   display: flex;
   flex: 1;
-  justify-content: inherit;
-  flex-direction: inherit;
-  height: inherit;
-  z-index: 900;
+  z-index: 990;
 }

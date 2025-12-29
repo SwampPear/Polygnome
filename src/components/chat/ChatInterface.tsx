@@ -3,7 +3,7 @@
 import ChatBar from '@/components/chat/ChatBar'
 import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/components/chat/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
-import { NDJSONChunk, PendingAssistant, ThreadEvent } from '@/lib/chat/types'
+import { NDJSONChunk, PendingAssistant, TaskEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './ChatInterface.module.css'
@@ -55,12 +55,14 @@ const ChatInterface = () => {
   const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [taskQuery, setTaskQuery] = useState('')
   const [taskDetails, setTaskDetails] = useState<Record<string, { nodes: TaskNodeSummary[]; status: 'idle' | 'loading' | 'error' }>>({})
+  const [executingNodeIds, setExecutingNodeIds] = useState<Record<string, boolean>>({})
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
   // used to avoid stale state while streaming
   const pendingContentRef = useRef('')
   const abortRef = useRef<AbortController | null>(null)
+  const executedNodesRef = useRef<Set<string>>(new Set())
 
   // prevent double-auto-generation on initial load / rerenders
   const autoRanRef = useRef(false)
@@ -114,18 +116,22 @@ const ChatInterface = () => {
 
   const parseTaskSelectionPayload = useCallback((e: ThreadEvent): TaskSelectionPayload | null => {
     if (e.type !== 'task') return null
-    let payload: any = null
+
+    let payload: TaskEventPayload | null = null
     if (typeof e.payload === 'string') {
       try {
-        payload = JSON.parse(e.payload)
+        payload = JSON.parse(e.payload) as TaskEventPayload
       } catch {
-        return null
+        payload = null
       }
     } else {
-      payload = e.payload
+      payload = e.payload ?? null
     }
-    if (payload?.kind !== 'task-selection') return null
-    return payload
+
+    if (!payload || payload.kind !== 'task-selection') return null
+
+    const taskId = payload.taskId ? String(payload.taskId) : undefined
+    return { ...payload, taskId }
   }, [])
 
   const latestTaskSelection = useMemo(() => {
@@ -149,6 +155,13 @@ const ChatInterface = () => {
   useEffect(() => {
     return () => {
       isMountedRef.current = false
+    }
+  }, [])
+
+  const executeTaskNode = useCallback((node: TaskNodeSummary) => {
+    setExecutingNodeIds(prev => ({ ...prev, [node.id]: true }))
+    if (typeof window !== 'undefined') {
+      alert(node.title?.trim() || node.id || 'Executing task node')
     }
   }, [])
 
@@ -194,6 +207,19 @@ const ChatInterface = () => {
       })()
     })
   }, [displayEvents, taskDetails, parseTaskSelectionPayload])
+
+  // Execute new task nodes once per node.
+  useEffect(() => {
+    Object.values(taskDetails).forEach(detail => {
+      detail.nodes.forEach(node => {
+        const nodeKey = node.id || node.title
+        if (!nodeKey) return
+        if (executedNodesRef.current.has(nodeKey)) return
+        executedNodesRef.current.add(nodeKey)
+        executeTaskNode({ ...node, id: node.id || nodeKey })
+      })
+    })
+  }, [taskDetails, executeTaskNode])
 
   const isTaskSelection = (e: ThreadEvent) => {
     return !!parseTaskSelectionPayload(e)
@@ -517,7 +543,8 @@ const ChatInterface = () => {
                     key={e.id}
                     taskTitle={payload.taskTitle ?? ''}
                     nodes={detail?.nodes}
-                    status={detail?.status ?? 'loading'}
+                    status={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
+                    executingNodeIds={executingNodeIds}
                   />
                 )
               }

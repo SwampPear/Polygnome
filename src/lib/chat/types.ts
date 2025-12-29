@@ -1,6 +1,15 @@
 // Role corresponding to an event.
 export type ThreadEventRole = 'user' | 'assistant' | 'system'
 
+export type TaskPayloadKind = 'task-search' | 'task-selection'
+
+export type TaskEventPayload = {
+  kind: TaskPayloadKind
+  taskId?: string
+  taskTitle?: string
+  query?: string
+}
+
 // Thread event model.
 export type ThreadEvent = {
   id: string
@@ -9,7 +18,7 @@ export type ThreadEvent = {
   type: 'message' | 'task' | string
   role?: ThreadEventRole
   content?: string
-  payload?: any
+  payload?: TaskEventPayload | null
   createdAt: string
 }
 

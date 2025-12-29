@@ -7,7 +7,7 @@ import styles from './Background.module.css'
 const Background = (props: { open: boolean }) => {
   return (
     <div className={props.open ? styles.wrapperOpen : styles.wrapper}>
-      <Frosted />
+      <Frosted/>
     </div>
   )
 }
