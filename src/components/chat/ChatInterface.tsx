@@ -5,7 +5,7 @@ import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/
 import { apiFetch } from '@/lib/api/api'
 import { NDJSONChunk, PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { useParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './ChatInterface.module.css'
 
 type GetEventsResponse = {
@@ -32,6 +32,18 @@ type TaskDetailResponse = {
   nodes?: any[]
 }
 
+type TaskNodeSummary = {
+  id: string
+  type: string
+  title: string
+}
+
+type TaskSelectionPayload = {
+  kind: 'task-selection'
+  taskId?: string
+  taskTitle?: string
+}
+
 const ChatInterface = () => {
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
@@ -42,8 +54,7 @@ const ChatInterface = () => {
   const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
   const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [taskQuery, setTaskQuery] = useState('')
-  const [taskDetailNodes, setTaskDetailNodes] = useState<any[]>([])
-  const [taskDetailStatus, setTaskDetailStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [taskDetails, setTaskDetails] = useState<Record<string, { nodes: TaskNodeSummary[]; status: 'idle' | 'loading' | 'error' }>>({})
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
@@ -54,6 +65,7 @@ const ChatInterface = () => {
   // prevent double-auto-generation on initial load / rerenders
   const autoRanRef = useRef(false)
   const taskLoadRef = useRef(false)
+  const isMountedRef = useRef(true)
 
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -100,28 +112,32 @@ const ChatInterface = () => {
     return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
   }, [taskOptions, taskQuery])
 
+  const parseTaskSelectionPayload = useCallback((e: ThreadEvent): TaskSelectionPayload | null => {
+    if (e.type !== 'task') return null
+    let payload: any = null
+    if (typeof e.payload === 'string') {
+      try {
+        payload = JSON.parse(e.payload)
+      } catch {
+        return null
+      }
+    } else {
+      payload = e.payload
+    }
+    if (payload?.kind !== 'task-selection') return null
+    return payload
+  }, [])
+
   const latestTaskSelection = useMemo(() => {
     let latest: { taskTitle: string; seq: number; taskId?: string } | null = null
     for (const e of displayEvents) {
-      if (e.type !== 'task') continue
-      let payload: any = null
-      if (typeof e.payload === 'string') {
-        try {
-          payload = JSON.parse(e.payload)
-        } catch {
-          payload = null
-        }
-      } else {
-        payload = e.payload
-      }
-      if (payload?.kind === 'task-selection') {
-        if (!latest || e.seq > latest.seq) {
-          latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq, taskId: payload.taskId }
-        }
+      const payload = parseTaskSelectionPayload(e)
+      if (payload && (!latest || e.seq > latest.seq)) {
+        latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq, taskId: payload.taskId }
       }
     }
     return latest
-  }, [displayEvents])
+  }, [displayEvents, parseTaskSelectionPayload])
 
   const lastUserMessageSeq = useMemo(() => {
     const userMsgs = messages.filter(m => (m.role ?? 'user') === 'user')
@@ -129,56 +145,58 @@ const ChatInterface = () => {
     return Math.max(...userMsgs.map(m => m.seq))
   }, [messages])
 
+  // Mark component unmounted for async safety.
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   // Load selected task detail (nodes) when a selection exists.
   useEffect(() => {
-    const taskId = latestTaskSelection?.taskId
-    if (!taskId) {
-      setTaskDetailNodes([])
-      setTaskDetailStatus('idle')
-      return
-    }
+    const taskSelections = displayEvents
+      .map(parseTaskSelectionPayload)
+      .filter((p): p is TaskSelectionPayload => !!p)
+      .map(p => p.taskId)
+      .filter((id): id is string => !!id)
 
-    let aborted = false
-    setTaskDetailStatus('loading')
-    void (async () => {
-      try {
-        const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
-        if (aborted) return
-        const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
-        const mapped = Array.isArray(nodes)
-          ? nodes.map((n: any) => ({
-              id: n?.id ?? '',
-              type: n?.type ?? '',
-              title: n?.title ?? ''
-            }))
-          : []
-        setTaskDetailNodes(mapped)
-        setTaskDetailStatus('idle')
-      } catch {
-        if (aborted) return
-        setTaskDetailNodes([])
-        setTaskDetailStatus('error')
-      }
-    })()
+    taskSelections.forEach(taskId => {
+      if (taskDetails[taskId]) return
 
-    return () => {
-      aborted = true
-    }
-  }, [latestTaskSelection])
+      setTaskDetails(prev => ({
+        ...prev,
+        [taskId]: { nodes: [], status: 'loading' }
+      }))
+
+      void (async () => {
+        try {
+          const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
+          if (!isMountedRef.current) return
+          const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+          const mapped = Array.isArray(nodes)
+            ? nodes.map((n: any) => ({
+                id: n?.id ?? '',
+                type: n?.type ?? '',
+                title: n?.title ?? ''
+              }))
+            : []
+          setTaskDetails(prev => ({
+            ...prev,
+            [taskId]: { nodes: mapped, status: 'idle' }
+          }))
+        } catch {
+          if (!isMountedRef.current) return
+          setTaskDetails(prev => ({
+            ...prev,
+            [taskId]: { nodes: [], status: 'error' }
+          }))
+        }
+      })()
+    })
+  }, [displayEvents, taskDetails, parseTaskSelectionPayload])
 
   const isTaskSelection = (e: ThreadEvent) => {
-    if (e.type !== 'task') return false
-    let payload: any = null
-    if (typeof e.payload === 'string') {
-      try {
-        payload = JSON.parse(e.payload)
-      } catch {
-        return false
-      }
-    } else {
-      payload = e.payload
-    }
-    return payload?.kind === 'task-selection'
+    return !!parseTaskSelectionPayload(e)
   }
 
   const buildModelMessages = (evs: ThreadEvent[]) => {
@@ -490,23 +508,16 @@ const ChatInterface = () => {
 
           {displayEvents.map(e => {
             if (e.type === 'task') {
-              let payload: any = null
-              if (typeof e.payload === 'string') {
-                try {
-                  payload = JSON.parse(e.payload)
-                } catch {
-                  payload = null
-                }
-              } else {
-                payload = e.payload
-              }
+              const payload = parseTaskSelectionPayload(e)
 
               if (payload?.kind === 'task-selection') {
+                const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
                 return (
                   <TaskSelectionBubble
                     key={e.id}
                     taskTitle={payload.taskTitle ?? ''}
-                    nodes={taskDetailStatus === 'error' ? [] : taskDetailNodes}
+                    nodes={detail?.nodes}
+                    status={detail?.status ?? 'loading'}
                   />
                 )
               }

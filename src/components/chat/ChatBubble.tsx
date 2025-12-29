@@ -22,6 +22,12 @@ type TaskSearchBubbleProps = {
   onClose?: () => void
 }
 
+type TaskSelectionBubbleProps = {
+  taskTitle: string
+  nodes?: TaskNodeSummary[]
+  status?: 'idle' | 'loading' | 'error'
+}
+
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
   const isUser = e.role === 'user'
 
@@ -100,25 +106,24 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
   )
 }
 
-export const TaskSelectionBubble = (props: { taskTitle: string; nodes?: TaskNodeSummary[] }) => {
-  const lines =
-    props.nodes && props.nodes.length > 0
-      ? props.nodes.map(n => {
-          const label = n.title?.trim() || n.id
-          return `${n.type ?? 'node'} • ${label}`
-        })
-      : [
-          'Queued: validate inputs',
-          'Running: generate spec from prompt',
-          'Completed: scaffold PR branch',
-          'Pending: request code review'
-        ]
+export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle' }: TaskSelectionBubbleProps) => {
+  const lines = (() => {
+    if (status === 'loading') return ['Loading task nodes…']
+    if (status === 'error') return ['Failed to load task nodes.']
+    if (nodes && nodes.length > 0) {
+      return nodes.map(n => {
+        const label = n.title?.trim() || n.id
+        return `${n.type ?? 'node'} • ${label}`
+      })
+    }
+    return ['No task nodes yet.']
+  })()
 
   return (
     <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
       <div className={`${styles.content} ${styles.taskSelection}`}>
         <div className={styles.taskSearchHeader}>
-          <span className={styles.taskSearchTitle}>{props.taskTitle || 'Untitled task'}</span>
+          <span className={styles.taskSearchTitle}>{taskTitle || 'Untitled task'}</span>
         </div>
         <div className={styles.taskLogList}>
           {lines.map((line, idx) => (
