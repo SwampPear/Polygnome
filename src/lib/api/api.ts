@@ -3,7 +3,7 @@ type ApiFetchOptions = Omit<RequestInit, 'headers'> & {
 }
 
 const AUTH_API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_AUTH_API_BASE_URL
-const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
+export const API_BASE_URL = process.env.NEXT_PUBLIC_POLYGNOMIC_API_BASE_URL
 
 // Standardized fetch wrapper for our API.
 async function apiFetchWrapper<T>(

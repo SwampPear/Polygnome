@@ -1,7 +1,8 @@
 'use client'
 
 import ChatBar from '@/components/chat/ChatBar'
-import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/components/chat/ChatBubble'
+import RunCard from '@/components/chat/RunCard'
+import { Bubble, PendingBubble, TaskSearchBubble } from '@/components/chat/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { ThreadEvent } from '@/lib/chat/types'
 import { useParams } from 'next/navigation'
@@ -59,7 +60,6 @@ const ChatInterface = () => {
     filteredTasks,
     taskStatus,
     taskDetails,
-    executingNodeIds,
     latestTaskSelection,
     lastUserMessageSeq,
     ensureTasksLoaded,
@@ -175,13 +175,13 @@ const ChatInterface = () => {
               if (payload?.kind === 'task-selection') {
                 const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
                 return (
-                  <TaskSelectionBubble
+                  <RunCard
                     key={e.id}
+                    threadId={threadId}
                     taskId={payload.taskId}
                     taskTitle={payload.taskTitle ?? ''}
                     nodes={detail?.nodes}
-                    status={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
-                    executingNodeIds={executingNodeIds}
+                    taskStatus={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
                     onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
                   />
                 )
