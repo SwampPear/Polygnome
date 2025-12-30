@@ -8,4 +8,5 @@
   display: flex;
   flex: 1;
   z-index: 990;
+  width: 100%;
 }

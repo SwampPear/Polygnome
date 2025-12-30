@@ -5,7 +5,7 @@ import { calcHeight, calcSideStripePath, calcTransform, calcWidth } from '@/lib/
 import type { Node } from '@/lib/task/types'
 import { useNodeInteractions } from '@/lib/task/useNodeInteractions'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './TaskNode.module.css'
 
@@ -38,58 +38,6 @@ export const getPrompt = (node: Node) => {
   return typeof v === 'string' ? v : ''
 }
 
-const wrapSvgText = (opts: {
-  text: string
-  measure: (s: string) => number
-  maxWidthPx: number
-  maxLines: number
-}) => {
-  const { text, measure, maxWidthPx, maxLines } = opts
-  const raw = (text ?? '').trim()
-  if (!raw) return []
-
-  const words = raw.split(/\s+/g)
-  const lines: string[] = []
-  let line = ''
-
-  const pushLine = (s: string) => {
-    if (s.trim()) lines.push(s.trim())
-  }
-
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i]
-    const next = line ? `${line} ${w}` : w
-
-    if (measure(next) <= maxWidthPx) {
-      line = next
-      continue
-    }
-
-    pushLine(line)
-    line = w
-
-    if (lines.length >= maxLines) break
-  }
-
-  if (lines.length < maxLines) pushLine(line)
-
-  const clamped = lines.slice(0, maxLines)
-  if (clamped.length === 0) return clamped
-
-  const lastIdx = clamped.length - 1
-  let last = clamped[lastIdx]
-
-  if (measure(last) > maxWidthPx) {
-    const ell = '…'
-    while (last.length > 0 && measure(last + ell) > maxWidthPx) {
-      last = last.slice(0, -1)
-    }
-    clamped[lastIdx] = last ? `${last}${ell}` : ell
-  }
-
-  return clamped
-}
-
 const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   const { node } = props
 
@@ -114,13 +62,18 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   const [draftTitle, setDraftTitle] = useState('')
 
   useEffect(() => {
-    if (!editingTitle) setDraftTitle((node as any)?.title ?? '')
+    if (!editingTitle) {
+      setDraftTitle((node as any)?.title ?? '')
+    }
   }, [node, editingTitle])
 
   const commitTitle = () => {
+    //alert('commit')
     if (!editNode) throw new Error('useTaskEditorStore is missing editNode(id, patch)')
-    editNode(node.id, { title: draftTitle })
     setEditingTitle(false)
+    //alert(draftTitle)
+    editNode(node.id, { title: draftTitle })
+    //setEditingTitle(false)
   }
 
   const cancelTitleEdit = () => {
@@ -150,49 +103,10 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     setEditingTitle(true)
   }
 
-  const titleTextRef = useRef<SVGTextElement | null>(null)
-  const [titleLines, setTitleLines] = useState<string[]>([])
-  const [titleBox, setTitleBox] = useState<{ w: number; h: number } | null>(null)
-
   const titleFontSize = 12
-  const titleLineHeight = 14
-  const titleMaxWidth = Math.max(20, wPx - 12)
-  const titleMaxLines = 2
-
-  useEffect(() => {
-    if (editingTitle) return
-    const el = titleTextRef.current
-    if (!el) return
-
-    const measure = (s: string) => {
-      try {
-        const prev = el.textContent ?? ''
-        el.textContent = s
-        const len = el.getComputedTextLength()
-        el.textContent = prev
-        return len
-      } catch {
-        return s.length * 7
-      }
-    }
-
-    const lines = wrapSvgText({
-      text: title,
-      measure,
-      maxWidthPx: titleMaxWidth,
-      maxLines: titleMaxLines
-    })
-
-    setTitleLines(lines.length ? lines : ['Untitled'])
-
-    const longest = (lines.length ? lines : ['Untitled']).reduce(
-      (a, b) => (measure(a) > measure(b) ? a : b),
-      ''
-    )
-    const w = Math.min(titleMaxWidth, measure(longest))
-    const h = (lines.length ? lines.length : 1) * titleLineHeight
-    setTitleBox({ w, h })
-  }, [title, wPx, editingTitle, titleMaxWidth])
+  const titleHitWidth = Math.max(80, wPx)
+  const titleHitHeight = 20
+  const displayTitle = (editingTitle ? draftTitle : title) || 'Untitled'
 
   // connection ports (LOCAL px)
   const portY = hPx / 2
@@ -342,21 +256,18 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
 
         {!editingTitle && (
           <g transform={`translate(${titleX}, ${titleY})`} style={{ userSelect: 'none' }}>
-            {titleBox && (
-              <rect
-                x={-(titleBox.w / 2) - 6}
-                y={-titleBox.h + 2}
-                width={titleBox.w + 12}
-                height={titleBox.h + 8}
-                fill='transparent'
-                pointerEvents='all'
-                style={{ cursor: 'text' }}
-                onPointerDown={beginEditTitle}
-              />
-            )}
+            <rect
+              x={-(titleHitWidth / 2)}
+              y={-(titleHitHeight / 2)}
+              width={titleHitWidth}
+              height={titleHitHeight}
+              fill='transparent'
+              pointerEvents='all'
+              style={{ cursor: 'text' }}
+              onPointerDown={beginEditTitle}
+            />
 
             <text
-              ref={titleTextRef}
               x={0}
               y={0}
               textAnchor='middle'
@@ -366,11 +277,7 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
               pointerEvents='none'
               style={{ userSelect: 'none' }}
             >
-              {titleLines.map((line, i) => (
-                <tspan key={i} x={0} dy={i === 0 ? 0 : titleLineHeight}>
-                  {line}
-                </tspan>
-              ))}
+              {displayTitle}
             </text>
           </g>
         )}
