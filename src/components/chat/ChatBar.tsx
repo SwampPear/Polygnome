@@ -1,6 +1,6 @@
 'use client'
 
-import { PaperPlaneIcon, PlusIcon, TaskIcon } from '@/components/icon/Icon'
+import { PaperPlaneIcon, TaskIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './ChatBar.module.css'
@@ -40,9 +40,11 @@ const IconButton = (props: IconButtonProps) => {
 const Controls = (props: ControlsProps) => {
   return (
     <div className={styles.controlWrapper}>
+      {/* TODO: implement context addition button
       <IconButton className={styles.button}>
         <PlusIcon className={styles.icon} />
       </IconButton>
+      */}
 
       <IconButton className={styles.button} onClick={props.onTaskClick}>
         <TaskIcon className={styles.icon} />
