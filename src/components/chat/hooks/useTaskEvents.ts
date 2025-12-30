@@ -1,0 +1,273 @@
+import { apiFetch } from '@/lib/api/api'
+import { TaskEventPayload, ThreadEvent } from '@/lib/chat/types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+type TaskSummary = {
+  id: string
+  title: string
+}
+
+type GetTasksResponse = {
+  tasks: TaskSummary[]
+}
+
+type TaskDetailResponse = {
+  task?: {
+    id: string
+    title: string
+    nodes?: any[]
+    edges?: any[]
+  }
+  nodes?: any[]
+}
+
+type TaskNodeSummary = {
+  id: string
+  type: string
+  title: string
+}
+
+export type TaskSelectionPayload = {
+  kind: 'task-selection'
+  taskId?: string
+  taskTitle?: string
+}
+
+type TaskEventsArgs = {
+  threadId: string
+  displayEvents: ThreadEvent[]
+  onAddEvent: (event: ThreadEvent) => void
+  scrollToBottom: () => void
+}
+
+export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBottom }: TaskEventsArgs) => {
+  const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
+  const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [taskQuery, setTaskQuery] = useState('')
+  const [taskDetails, setTaskDetails] = useState<
+    Record<string, { nodes: TaskNodeSummary[]; status: 'idle' | 'loading' | 'error' }>
+  >({})
+  const [executingNodeIds, setExecutingNodeIds] = useState<Record<string, boolean>>({})
+
+  const taskLoadRef = useRef(false)
+  const executedNodesRef = useRef<Set<string>>(new Set())
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
+  const parseTaskSelectionPayload = useCallback((e: ThreadEvent): TaskSelectionPayload | null => {
+    if (e.type !== 'task') return null
+
+    let payload: TaskEventPayload | null = null
+    if (typeof e.payload === 'string') {
+      try {
+        payload = JSON.parse(e.payload) as TaskEventPayload
+      } catch {
+        payload = null
+      }
+    } else {
+      payload = e.payload ?? null
+    }
+
+    if (!payload || payload.kind !== 'task-selection') return null
+
+    const taskId = payload.taskId ? String(payload.taskId) : undefined
+    return { ...payload, taskId }
+  }, [])
+
+  const latestTaskSelection = useMemo(() => {
+    let latest: { taskTitle: string; seq: number; taskId?: string } | null = null
+    for (const e of displayEvents) {
+      const payload = parseTaskSelectionPayload(e)
+      if (payload && (!latest || e.seq > latest.seq)) {
+        latest = { taskTitle: payload.taskTitle ?? '', seq: e.seq, taskId: payload.taskId }
+      }
+    }
+    return latest
+  }, [displayEvents, parseTaskSelectionPayload])
+
+  const lastUserMessageSeq = useMemo(() => {
+    const userMsgs = displayEvents
+      .filter(m => m.type === 'message' && m.content && (m.role ?? 'user') === 'user')
+      .map(m => m.seq)
+    if (userMsgs.length === 0) return null
+    return Math.max(...userMsgs)
+  }, [displayEvents])
+
+  const filteredTasks = useMemo(() => {
+    const q = taskQuery.trim().toLowerCase()
+    if (!q) return taskOptions
+    return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
+  }, [taskOptions, taskQuery])
+
+  const normalizeTaskNodes = useCallback((raw: any): TaskNodeSummary[] => {
+    let nodes: any = raw
+    if (typeof raw === 'string') {
+      try {
+        nodes = JSON.parse(raw)
+      } catch {
+        nodes = []
+      }
+    }
+    if (!Array.isArray(nodes)) return []
+
+    return nodes.map((n: any, idx: number) => ({
+      id: typeof n?.id === 'string' && n.id.trim() ? n.id : `node_${idx}`,
+      type: typeof n?.type === 'string' && n.type.trim() ? n.type : 'node',
+      title:
+        typeof n?.title === 'string' && n.title.trim()
+          ? n.title
+          : typeof n?.data?.title === 'string' && n.data.title.trim()
+            ? n.data.title
+            : ''
+    }))
+  }, [])
+
+  // Load selected task detail (nodes) when a selection exists.
+  useEffect(() => {
+    const taskSelections = displayEvents
+      .map(parseTaskSelectionPayload)
+      .filter((p): p is TaskSelectionPayload => !!p)
+      .map(p => p.taskId)
+      .filter((id): id is string => !!id)
+
+    taskSelections.forEach(taskId => {
+      if (taskDetails[taskId]) return
+
+      setTaskDetails(prev => ({
+        ...prev,
+        [taskId]: { nodes: [], status: 'loading' }
+      }))
+
+      void (async () => {
+        try {
+          const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
+          if (!isMountedRef.current) return
+          const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+          const mapped = normalizeTaskNodes(nodes)
+          setTaskDetails(prev => ({
+            ...prev,
+            [taskId]: { nodes: mapped, status: 'idle' }
+          }))
+        } catch {
+          if (!isMountedRef.current) return
+          setTaskDetails(prev => ({
+            ...prev,
+            [taskId]: { nodes: [], status: 'error' }
+          }))
+        }
+      })()
+    })
+  }, [displayEvents, parseTaskSelectionPayload, normalizeTaskNodes, taskDetails])
+
+  // Execute new task nodes once per node.
+  useEffect(() => {
+    Object.values(taskDetails).forEach(detail => {
+      detail.nodes.forEach(node => {
+        const nodeKey = node.id || node.title
+        if (!nodeKey) return
+        if (executedNodesRef.current.has(nodeKey)) return
+        executedNodesRef.current.add(nodeKey)
+        setExecutingNodeIds(prev => ({ ...prev, [node.id]: true }))
+      })
+    })
+  }, [taskDetails])
+
+  const isTaskSelection = (e: ThreadEvent) => {
+    return !!parseTaskSelectionPayload(e)
+  }
+
+  const ensureTasksLoaded = useCallback(async () => {
+    if (taskLoadRef.current) return
+    taskLoadRef.current = true
+    setTaskStatus('loading')
+    try {
+      const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
+      setTaskOptions(Array.isArray(res.tasks) ? res.tasks : [])
+      setTaskStatus('idle')
+    } catch {
+      setTaskStatus('error')
+    }
+  }, [])
+
+  // Auto-load tasks whenever a task bubble is present (helps when reloading an existing thread).
+  useEffect(() => {
+    const hasTaskBubble = displayEvents.some(e => e.type === 'task')
+    if (hasTaskBubble) {
+      void ensureTasksLoaded()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayEvents])
+
+  const createTaskEvent = useCallback(async () => {
+    if (!threadId) return
+
+    try {
+      const createdTaskEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'task',
+          role: 'system',
+          content: '',
+          payload: { kind: 'task-search' }
+        })
+      })
+
+      onAddEvent(createdTaskEvent)
+      scrollToBottom()
+    } catch (err: any) {
+      console.error('Failed to create task event', err)
+    }
+  }, [onAddEvent, scrollToBottom, threadId])
+
+  const handleTaskSelect = useCallback(
+    async (task: TaskSummary) => {
+      if (!threadId) return
+
+      try {
+        const payload = {
+          kind: 'task-selection',
+          taskId: task.id,
+          taskTitle: task.title ?? ''
+        }
+
+        const createdTaskEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+          method: 'POST',
+          body: JSON.stringify({
+            type: 'task',
+            role: 'system',
+            content: '',
+            payload
+          })
+        })
+
+        onAddEvent(createdTaskEvent)
+        setTaskQuery('')
+        scrollToBottom()
+      } catch (err: any) {
+        console.error('Failed to create task selection event', err)
+      }
+    },
+    [onAddEvent, scrollToBottom, threadId]
+  )
+
+  return {
+    taskQuery,
+    setTaskQuery,
+    filteredTasks,
+    taskStatus,
+    taskDetails,
+    executingNodeIds,
+    latestTaskSelection,
+    lastUserMessageSeq,
+    ensureTasksLoaded,
+    createTaskEvent,
+    handleTaskSelect,
+    parseTaskSelectionPayload,
+    isTaskSelection
+  }
+}

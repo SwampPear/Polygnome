@@ -167,3 +167,58 @@
   box-shadow: none;
   padding: 14px 16px;
 }
+
+.taskNodeList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.taskNodeRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 238, 233, 0.08);
+  background: rgba(55, 58, 54, 0.35);
+}
+
+.taskNodeIndex {
+  height: 28px;
+  width: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(240, 238, 233, 0.08);
+  color: var(--clouddancer-white);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.taskNodeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.taskNodeTitle {
+  font-weight: 600;
+  color: var(--clouddancer-white);
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.taskNodeType {
+  color: var(--cool-gray);
+  font-size: 0.85rem;
+}
+
+.taskNodeStatus {
+  color: var(--warm-apricot);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

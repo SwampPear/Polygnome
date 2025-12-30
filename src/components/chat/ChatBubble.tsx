@@ -30,6 +30,10 @@ type TaskSelectionBubbleProps = {
   executingNodeIds?: ExecutingNodeMap
 }
 
+type TaskNodeRow =
+  | { kind: 'message'; id: string; label: string }
+  | { kind: 'node'; id: string; index: number; type: string; title: string; executing: boolean }
+
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
   const isUser = e.role === 'user'
 
@@ -109,18 +113,23 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
 }
 
 export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle', executingNodeIds }: TaskSelectionBubbleProps) => {
-  const lines = (() => {
-    if (status === 'loading') return ['Loading task nodes…']
-    if (status === 'error') return ['Failed to load task nodes.']
+  const rows: TaskNodeRow[] = (() => {
+    if (status === 'loading') return [{ kind: 'message', id: 'loading', label: 'Loading task nodes…' }]
+    if (status === 'error') return [{ kind: 'message', id: 'error', label: 'Failed to load task nodes.' }]
     if (nodes && nodes.length > 0) {
-      return nodes.map(n => {
-        const label = n.title?.trim() || n.id
-        const prefix = executingNodeIds?.[n.id] ? 'Executing: ' : ''
-        return `${prefix}${n.type ?? 'node'} • ${label}`
-      })
+      return nodes.map((n, idx) => ({
+        kind: 'node' as const,
+        id: n.id || String(idx),
+        index: idx + 1,
+        type: n.type || 'node',
+        title: n.title?.trim() || n.id || 'Untitled node',
+        executing: !!(n.id && executingNodeIds?.[n.id])
+      }))
     }
-    return ['No task nodes yet.']
+    return [{ kind: 'message', id: 'empty', label: 'No task nodes yet.' }]
   })()
+
+  const hasMessageRows = rows[0]?.kind === 'message'
 
   return (
     <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
@@ -128,13 +137,31 @@ export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle', executi
         <div className={styles.taskSearchHeader}>
           <span className={styles.taskSearchTitle}>{taskTitle || 'Untitled task'}</span>
         </div>
-        <div className={styles.taskLogList}>
-          {lines.map((line, idx) => (
-            <div key={idx} className={styles.taskLogLine}>
-              {line}
-            </div>
-          ))}
-        </div>
+        {hasMessageRows ? (
+          <div className={styles.taskLogList}>
+            {rows.map(row => (
+              <div key={row.id} className={styles.taskLogLine}>
+                {'label' in row ? row.label : ''}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.taskNodeList}>
+            {rows.map(row => {
+              if (row.kind !== 'node') return null
+              return (
+                <div key={row.id} className={styles.taskNodeRow}>
+                  <div className={styles.taskNodeIndex}>{row.index}</div>
+                  <div className={styles.taskNodeMeta}>
+                    <div className={styles.taskNodeTitle}>{row.title}</div>
+                    <div className={styles.taskNodeType}>{row.type}</div>
+                  </div>
+                  {row.executing && <div className={styles.taskNodeStatus}>Executing</div>}
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
