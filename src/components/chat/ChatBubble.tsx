@@ -3,6 +3,7 @@
 import { XIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
+import { useEffect, useRef } from 'react'
 import styles from './ChatBubble.module.css'
 
 type TaskNodeSummary = { id: string; type?: string; title?: string }
@@ -24,10 +25,12 @@ type TaskSearchBubbleProps = {
 }
 
 type TaskSelectionBubbleProps = {
+  taskId?: string
   taskTitle: string
   nodes?: TaskNodeSummary[]
   status?: 'idle' | 'loading' | 'error'
   executingNodeIds?: ExecutingNodeMap
+  onEnsureTaskLoaded?: (taskId: string) => void
 }
 
 type TaskNodeRow =
@@ -112,7 +115,26 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
   )
 }
 
-export const TaskSelectionBubble = ({ taskTitle, nodes, status = 'idle', executingNodeIds }: TaskSelectionBubbleProps) => {
+export const TaskSelectionBubble = ({
+  taskId,
+  taskTitle,
+  nodes,
+  status = 'idle',
+  executingNodeIds,
+  onEnsureTaskLoaded
+}: TaskSelectionBubbleProps) => {
+  // ensure details are fetched even if the caller hasn't yet (fire once per taskId)
+  const ensuredRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!taskId || !onEnsureTaskLoaded) return
+    const alreadyEnsured = ensuredRef.current === taskId
+    const needsLoad = !nodes || status === 'loading'
+    if (!alreadyEnsured && needsLoad) {
+      ensuredRef.current = taskId
+      onEnsureTaskLoaded(taskId)
+    }
+  }, [taskId, nodes, status, onEnsureTaskLoaded])
+
   const rows: TaskNodeRow[] = (() => {
     if (status === 'loading') return [{ kind: 'message', id: 'loading', label: 'Loading task nodes…' }]
     if (status === 'error') return [{ kind: 'message', id: 'error', label: 'Failed to load task nodes.' }]

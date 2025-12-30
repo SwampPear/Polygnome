@@ -51,13 +51,6 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
 
   const taskLoadRef = useRef(false)
   const executedNodesRef = useRef<Set<string>>(new Set())
-  const isMountedRef = useRef(true)
-
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false
-    }
-  }, [])
 
   const parseTaskSelectionPayload = useCallback((e: ThreadEvent): TaskSelectionPayload | null => {
     if (e.type !== 'task') return null
@@ -105,14 +98,30 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
   }, [taskOptions, taskQuery])
 
   const normalizeTaskNodes = useCallback((raw: any): TaskNodeSummary[] => {
-    let nodes: any = raw
-    if (typeof raw === 'string') {
+    const tryParseString = (value: string) => {
+      // first attempt standard JSON.parse
       try {
-        nodes = JSON.parse(raw)
+        return JSON.parse(value)
       } catch {
-        nodes = []
+        // some backends return base64-encoded JSON blobs; try to decode once
+        try {
+          const decoded = atob(value)
+          return JSON.parse(decoded)
+        } catch {
+          return null
+        }
       }
     }
+
+    let nodes: any = raw
+    if (typeof raw === 'string') {
+      nodes = tryParseString(raw) ?? []
+    } else if (!Array.isArray(raw) && raw != null && typeof raw === 'object' && 'data' in raw) {
+      // datatypes.JSON can sometimes arrive as { data: [...] }
+      const maybeArray = (raw as any).data
+      nodes = Array.isArray(maybeArray) ? maybeArray : []
+    }
+
     if (!Array.isArray(nodes)) return []
 
     return nodes.map((n: any, idx: number) => ({
@@ -127,6 +136,36 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     }))
   }, [])
 
+  const loadTaskDetail = useCallback(
+    async (taskId: string) => {
+      if (!taskId) return
+
+      setTaskDetails(prev => ({
+        ...prev,
+        [taskId]: prev[taskId] ?? { nodes: [], status: 'loading' }
+      }))
+      
+      try {
+        const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
+        const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+        console.log(JSON.stringify(nodes))
+        const mapped = normalizeTaskNodes(nodes)
+        setTaskDetails(prev => ({
+          ...prev,
+          [taskId]: { nodes: mapped, status: 'idle' }
+        }))
+        
+      } catch {
+        console.log('err')
+        setTaskDetails(prev => ({
+          ...prev,
+          [taskId]: { nodes: [], status: 'error' }
+        }))
+      }
+    },
+    [normalizeTaskNodes]
+  )
+
   // Load selected task detail (nodes) when a selection exists.
   useEffect(() => {
     const taskSelections = displayEvents
@@ -138,31 +177,9 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     taskSelections.forEach(taskId => {
       if (taskDetails[taskId]) return
 
-      setTaskDetails(prev => ({
-        ...prev,
-        [taskId]: { nodes: [], status: 'loading' }
-      }))
-
-      void (async () => {
-        try {
-          const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
-          if (!isMountedRef.current) return
-          const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
-          const mapped = normalizeTaskNodes(nodes)
-          setTaskDetails(prev => ({
-            ...prev,
-            [taskId]: { nodes: mapped, status: 'idle' }
-          }))
-        } catch {
-          if (!isMountedRef.current) return
-          setTaskDetails(prev => ({
-            ...prev,
-            [taskId]: { nodes: [], status: 'error' }
-          }))
-        }
-      })()
+      void loadTaskDetail(taskId)
     })
-  }, [displayEvents, parseTaskSelectionPayload, normalizeTaskNodes, taskDetails])
+  }, [displayEvents, parseTaskSelectionPayload, loadTaskDetail, taskDetails])
 
   // Execute new task nodes once per node.
   useEffect(() => {
@@ -247,12 +264,13 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
 
         onAddEvent(createdTaskEvent)
         setTaskQuery('')
+        void loadTaskDetail(task.id)
         scrollToBottom()
       } catch (err: any) {
         console.error('Failed to create task selection event', err)
       }
     },
-    [onAddEvent, scrollToBottom, threadId]
+    [loadTaskDetail, onAddEvent, scrollToBottom, threadId]
   )
 
   return {
@@ -267,6 +285,7 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     ensureTasksLoaded,
     createTaskEvent,
     handleTaskSelect,
+    loadTaskDetail,
     parseTaskSelectionPayload,
     isTaskSelection
   }

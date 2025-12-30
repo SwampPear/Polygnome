@@ -1,25 +1,17 @@
 'use client'
 
-import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
-import { calcHeight, calcSideStripePath, calcTransform, calcWidth } from '@/lib/task/node'
+import { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import type { Node } from '@/lib/task/types'
 import { useNodeInteractions } from '@/lib/task/useNodeInteractions'
-import { useTaskEditorStore } from '@/store/taskEditor.store'
-import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
+
+import NodeContextMenu from './NodeContextMenu'
+import NodePorts from './NodePorts'
+import NodeTitle from './NodeTitle'
 import styles from './TaskNode.module.css'
-
-export const RULE = 20
-export const OFFSET = 10
-export const PAD = 4
-const RADIUS = 4
-
-const RESIZE_HIT_PX = 16
-const TITLE_GAP_PX = 4
-
-// connection ports
-const PORT_R = 4
-const PORT_HIT_R = 8
+import { OFFSET, PAD, PORT_HIT_R, PORT_R, RADIUS, RESIZE_HIT_PX, RULE } from './nodeLayout'
+import { useNodeLayout } from './useNodeLayout'
+import { useTaskEditorActions } from './useTaskEditorActions'
 
 type NodeMenuAction = 'duplicate' | 'delete'
 
@@ -38,25 +30,10 @@ export const getPrompt = (node: Node) => {
   return typeof v === 'string' ? v : ''
 }
 
-const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
-  const { node } = props
-
-  const editNode = useTaskEditorStore(
-    (s) => (s as any).editNode as ((id: string, patch: any) => void) | undefined
-  )
-
-  const selectNode = useTaskEditorStore((s) => s.selectNode)
-
-  // connect actions
-  const startConnect = useTaskEditorStore((s) => s.startConnect)
-  const cancelConnect = useTaskEditorStore((s) => s.cancelConnect)
-
-  const transform = useMemo(() => calcTransform(RULE, OFFSET, PAD, node.bounds), [node.bounds])
-  const wPx = useMemo(() => calcWidth(RULE, PAD, node.bounds), [node.bounds])
-  const hPx = useMemo(() => calcHeight(RULE, PAD, node.bounds), [node.bounds])
-  const stripePath = useMemo(() => calcSideStripePath(RULE, PAD, RADIUS, node.bounds), [node.bounds])
-
-  const title = useMemo(() => getTitle(node), [node])
+const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }) => {
+  const { editNode, selectNode, startConnect, cancelConnect } = useTaskEditorActions()
+  const layout = useNodeLayout(node)
+  const title = getTitle(node)
 
   const [editingTitle, setEditingTitle] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
@@ -68,12 +45,8 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
   }, [node, editingTitle])
 
   const commitTitle = () => {
-    //alert('commit')
-    if (!editNode) throw new Error('useTaskEditorStore is missing editNode(id, patch)')
     setEditingTitle(false)
-    //alert(draftTitle)
     editNode(node.id, { title: draftTitle })
-    //setEditingTitle(false)
   }
 
   const cancelTitleEdit = () => {
@@ -88,30 +61,7 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     }
   })
 
-  const titleX = wPx / 2
-  const titleY = hPx + TITLE_GAP_PX + 12
-
-  const inputW = Math.max(80, wPx)
-  const inputX = (wPx - inputW) / 2
-
-  const beginEditTitle = (e: React.PointerEvent) => {
-    e.stopPropagation()
-    e.preventDefault()
-    selectNode(node.id)
-
-    setDraftTitle((node as any)?.title ?? '')
-    setEditingTitle(true)
-  }
-
-  const titleFontSize = 12
-  const titleHitWidth = Math.max(80, wPx)
-  const titleHitHeight = 20
   const displayTitle = (editingTitle ? draftTitle : title) || 'Untitled'
-
-  // connection ports (LOCAL px)
-  const portY = hPx / 2
-  const portLeftX = 0
-  const portRightX = wPx
 
   // ✅ input: right only, output: left only, process: both
   const showLeftPort = node.type !== 'input'
@@ -148,9 +98,18 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
     cancelConnect(e.pointerId)
   }
 
+  const beginEditTitle = (e: React.PointerEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    selectNode(node.id)
+
+    setDraftTitle((node as any)?.title ?? '')
+    setEditingTitle(true)
+  }
+
   return (
     <>
-      <g transform={transform}>
+      <g transform={layout.transform}>
         <g
           onPointerDown={interactions.handlers.onPointerDownMove}
           onPointerMove={interactions.handlers.onPointerMove}
@@ -161,20 +120,20 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
           style={{ cursor: interactions.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}
         >
           <rect
-            width={wPx}
-            height={hPx}
+            width={layout.wPx}
+            height={layout.hPx}
             rx={RADIUS}
             ry={RADIUS}
             fill='rgba(30,30,30,.875)'
             className={styles.processBG}
           />
 
-          <path d={stripePath} fill='rgb(68, 68, 68)' />
+          <path d={layout.stripePath} fill='rgb(68, 68, 68)' />
 
           {interactions.isSelected && (
             <rect
-              width={wPx}
-              height={hPx}
+              width={layout.wPx}
+              height={layout.hPx}
               rx={RADIUS}
               ry={RADIUS}
               fill='transparent'
@@ -183,68 +142,24 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
             />
           )}
 
-          <g>{props.children}</g>
+          <g>{children}</g>
 
-          {/* connection ports */}
-          <g style={{ cursor: 'crosshair' }}>
-            {showLeftPort && (
-              <>
-                {/* left hit */}
-                <circle
-                  data-port='1'
-                  data-nodeid={node.id}
-                  data-side='left'
-                  cx={portLeftX}
-                  cy={portY}
-                  r={PORT_HIT_R}
-                  fill='transparent'
-                  pointerEvents='all'
-                  onPointerDown={onPortPointerDown('left')}
-                  onPointerCancel={onPortPointerCancel}
-                />
-                {/* left visible */}
-                <circle
-                  cx={portLeftX}
-                  cy={portY}
-                  r={PORT_R}
-                  fill='rgba(255,255,255,.82)'
-                  opacity={0.9}
-                  pointerEvents='none'
-                />
-              </>
-            )}
-
-            {showRightPort && (
-              <>
-                {/* right hit */}
-                <circle
-                  data-port='1'
-                  data-nodeid={node.id}
-                  data-side='right'
-                  cx={portRightX}
-                  cy={portY}
-                  r={PORT_HIT_R}
-                  fill='transparent'
-                  pointerEvents='all'
-                  onPointerDown={onPortPointerDown('right')}
-                  onPointerCancel={onPortPointerCancel}
-                />
-                {/* right visible */}
-                <circle
-                  cx={portRightX}
-                  cy={portY}
-                  r={PORT_R}
-                  fill='rgba(255,255,255,.82)'
-                  opacity={0.9}
-                  pointerEvents='none'
-                />
-              </>
-            )}
-          </g>
+          <NodePorts
+            nodeId={node.id}
+            portY={layout.ports.y}
+            portLeftX={layout.ports.leftX}
+            portRightX={layout.ports.rightX}
+            showLeftPort={showLeftPort}
+            showRightPort={showRightPort}
+            portRadius={PORT_R}
+            portHitRadius={PORT_HIT_R}
+            onPointerDown={onPortPointerDown}
+            onPointerCancel={onPortPointerCancel}
+          />
 
           <rect
-            x={wPx - RESIZE_HIT_PX}
-            y={hPx - RESIZE_HIT_PX}
+            x={layout.wPx - RESIZE_HIT_PX}
+            y={layout.hPx - RESIZE_HIT_PX}
             width={RESIZE_HIT_PX}
             height={RESIZE_HIT_PX}
             fill='transparent'
@@ -254,98 +169,23 @@ const BaseNode = (props: { node: Node; children?: React.ReactNode }) => {
           />
         </g>
 
-        {!editingTitle && (
-          <g transform={`translate(${titleX}, ${titleY})`} style={{ userSelect: 'none' }}>
-            <rect
-              x={-(titleHitWidth / 2)}
-              y={-(titleHitHeight / 2)}
-              width={titleHitWidth}
-              height={titleHitHeight}
-              fill='transparent'
-              pointerEvents='all'
-              style={{ cursor: 'text' }}
-              onPointerDown={beginEditTitle}
-            />
-
-            <text
-              x={0}
-              y={0}
-              textAnchor='middle'
-              fontSize={titleFontSize}
-              fontWeight={600}
-              fill='rgba(255,255,255,.86)'
-              pointerEvents='none'
-              style={{ userSelect: 'none' }}
-            >
-              {displayTitle}
-            </text>
-          </g>
-        )}
-
-        {editingTitle && (
-          <foreignObject x={inputX} y={hPx + TITLE_GAP_PX} width={inputW} height={24}>
-            <input
-              autoFocus
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-              onBlur={commitTitle}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitTitle()
-                if (e.key === 'Escape') cancelTitleEdit()
-                e.stopPropagation()
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-              style={{
-                width: '100%',
-                height: '22px',
-                padding: '0 8px',
-                background: 'transparent',
-                border: 'none',
-                color: 'rgba(255,255,255,.92)',
-                outline: 'none',
-                fontSize: '12px',
-                fontWeight: 600,
-                boxSizing: 'border-box'
-              }}
-              placeholder='Untitled'
-              spellCheck={false}
-            />
-          </foreignObject>
-        )}
+        <NodeTitle
+          editing={editingTitle}
+          displayTitle={displayTitle}
+          draftTitle={draftTitle}
+          layout={layout.title}
+          onBeginEdit={beginEditTitle}
+          onCommit={commitTitle}
+          onCancel={cancelTitleEdit}
+          onDraftChange={setDraftTitle}
+        />
       </g>
 
-      {interactions.menu.mounted &&
-        interactions.menu.menuPos &&
-        createPortal(
-          <Dropdown<NodeMenuAction>
-            open={interactions.menu.menuOpen}
-            onOpenChange={interactions.menu.onOpenChange}
-            items={NODE_MENU_ITEMS}
-            onSelect={interactions.menu.onMenuSelect}
-            side='right'
-            align='start'
-            sideOffset={6}
-            trigger={
-              <button
-                type='button'
-                className={styles.contextTrigger}
-                style={{
-                  position: 'fixed',
-                  left: interactions.menu.menuPos.x,
-                  top: interactions.menu.menuPos.y,
-                  width: 1,
-                  height: 1,
-                  opacity: 0,
-                  pointerEvents: 'none'
-                }}
-                tabIndex={-1}
-              />
-            }
-          />,
-          document.body
-        )}
+      <NodeContextMenu<NodeMenuAction> menu={interactions.menu} items={NODE_MENU_ITEMS} />
     </>
   )
 }
+
+export { OFFSET, PAD, RULE }
 
 export default BaseNode

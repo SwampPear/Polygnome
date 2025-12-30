@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './ChatInterface.module.css'
 import { useAssistantStream } from './hooks/useAssistantStream'
 import { useTaskEvents } from './hooks/useTaskEvents'
-import { buildModelMessages, messageEvents, threadEventsForId } from './utils'
+import { buildModelMessages, messageEvents } from './utils'
 
 type GetEventsResponse = {
   threadId: string
@@ -17,15 +17,17 @@ type GetEventsResponse = {
 }
 
 const ChatInterface = () => {
+  // thread id slug
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
 
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
+  // for auto-scroll to bottom of chat
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
-  // prevent double-auto-generation on initial load / rerenders
+  // TODO: remove prevent double-auto-generation on initial load / rerenders
   const autoRanRef = useRef(false)
 
   const scrollToBottom = useCallback(() => {
@@ -36,8 +38,8 @@ const ChatInterface = () => {
     setEvents(prev => [...prev, event])
   }, [])
 
-  const displayEvents = useMemo(() => threadEventsForId(events, threadId), [events, threadId])
-  const threadMessages = useMemo(() => messageEvents(displayEvents), [displayEvents])
+  const displayEvents = useMemo(() => events, [events])
+  const threadMessages = useMemo(() => messageEvents(events), [events])
 
   const {
     pendingAssistant,
@@ -63,10 +65,12 @@ const ChatInterface = () => {
     ensureTasksLoaded,
     createTaskEvent,
     handleTaskSelect,
+    loadTaskDetail,
     parseTaskSelectionPayload,
     isTaskSelection
   } = useTaskEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
-  // Load thread events for the current thread.
+
+  // load thread events for current thread
   useEffect(() => {
     if (!threadId) return
     autoRanRef.current = false
@@ -88,7 +92,6 @@ const ChatInterface = () => {
 
     load()
     return () => stopLLMStream()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId])
 
   // Kick off the initial assistant response (and show the pending bubble) once the first user
@@ -108,7 +111,7 @@ const ChatInterface = () => {
     autoRanRef.current = true
     beginPendingAssistant()
 
-    const modelMessages = buildModelMessages(displayEvents)
+    const modelMessages = buildModelMessages(events)
     void (async () => {
       try {
         await streamAssistant(modelMessages)
@@ -121,7 +124,6 @@ const ChatInterface = () => {
         })
       }
     })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, status, threadId])
 
   const sendMessage = async (text: string) => {
@@ -145,7 +147,7 @@ const ChatInterface = () => {
       // show pending instantly (same UX as initial auto-run)
       beginPendingAssistant()
 
-      const modelMessages = buildModelMessages([...displayEvents, createdUser])
+      const modelMessages = buildModelMessages([...events, createdUser])
       await streamAssistant(modelMessages)
     } catch (err: any) {
       setPendingAssistant({
@@ -166,7 +168,7 @@ const ChatInterface = () => {
           {status === 'loading' && <div>Loading…</div>}
           {status === 'error' && <div>Failed to load messages.</div>}
 
-          {displayEvents.map(e => {
+          {events.map(e => {
             if (e.type === 'task') {
               const payload = parseTaskSelectionPayload(e)
 
@@ -175,10 +177,12 @@ const ChatInterface = () => {
                 return (
                   <TaskSelectionBubble
                     key={e.id}
+                    taskId={payload.taskId}
                     taskTitle={payload.taskTitle ?? ''}
                     nodes={detail?.nodes}
                     status={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
                     executingNodeIds={executingNodeIds}
+                    onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
                   />
                 )
               }
