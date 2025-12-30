@@ -3,6 +3,7 @@
   top: calc(var(--menu-offset) + 2px);
   right: 8px;
   height: 28px;
+  z-index: 992;
 }
 
 .wrapper {
