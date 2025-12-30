@@ -5,7 +5,8 @@ import { TaskSearchBubble } from '@/components/chat/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '@/components/auth/AuthProvider'
 import ChatBar from '../../../../components/chat/ChatBar'
 import styles from './page.module.css'
 
@@ -21,6 +22,7 @@ type GetTasksResponse = {
 const Page = () => {
   const open = useUIStore(s => s.sidebarOpen)
   const router = useRouter()
+  const { status } = useAuth()
   const [isCreating, setIsCreating] = useState(false)
   const [showTaskSearch, setShowTaskSearch] = useState(false)
   const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
@@ -33,6 +35,10 @@ const Page = () => {
     if (!q) return taskOptions
     return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
   }, [taskOptions, taskQuery])
+
+  useEffect(() => {
+    if (status === 'guest') router.replace('/auth/login')
+  }, [status, router])
 
   const ensureTasksLoaded = useCallback(async () => {
     if (taskLoadRef.current) return
@@ -103,6 +109,9 @@ const Page = () => {
     },
     [isCreating, router]
   )
+
+  // Only render the page once auth state is resolved and authed.
+  if (status !== 'authed') return null
 
   return (
     <>

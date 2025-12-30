@@ -19,8 +19,7 @@ const Page = () => {
   }, [status])
 
   // avoid flashing the page while auth is being resolved
-  if (status === 'loading') return null
-  if (status === 'guest') return null
+  if (status !== 'authed') return null
 
   return (
     <div style={{ position: 'relative' }}>

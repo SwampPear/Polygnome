@@ -1,5 +1,6 @@
 'use client'
 
+import { useAuth } from '@/components/auth/AuthProvider'
 import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
 import Dropdown, { DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import { apiFetch } from '@/lib/api/api'
@@ -91,11 +92,19 @@ type CreateTaskResponse = {
 
 // Handles creation of a new task and redirect.
 export const NewTaskButton = (props: { expanded: boolean }) => {
+  const { status } = useAuth()
   const router = useRouter()
   const [creating, setCreating] = useState(false)
 
   const onCreate = useCallback( async () => {
     if (creating) return
+
+    // Guests cannot create tasks; send them to login instead of hitting the API.
+    if (status !== 'authed') {
+      router.push('/auth/login')
+      return
+    }
+
     setCreating(true)
 
     try {
@@ -104,14 +113,20 @@ export const NewTaskButton = (props: { expanded: boolean }) => {
         body: JSON.stringify({ title: 'Untitled task' })
       })
 
-      const id = res?.task?.id
-      if (!id) throw new Error('missing task id')
+      const id = res?.task?.id ?? (res as any)?.task?.ID ?? (res as any)?.taskId ?? (res as any)?.id
+      if (!id) {
+        const message = (res as any)?.message ?? 'Failed to create task'
+        throw new Error(message)
+      }
 
       router.push(`/task/${id}`)
+    } catch (err: any) {
+      // surface a friendlier error instead of an unhandled throw
+      alert(err?.message ?? 'Failed to create task')
     } finally {
       setCreating(false)
     }
-  }, [creating, router])
+  }, [creating, router, status])
 
   return (
     <ExpandingButton onClick={onCreate} expanded={props.expanded} text="New Task" cmd="T">
