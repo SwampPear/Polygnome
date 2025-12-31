@@ -69,7 +69,7 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     if (!payload || payload.kind !== 'task-selection') return null
 
     const taskId = payload.taskId ? String(payload.taskId) : undefined
-    return { ...payload, taskId }
+    return { ...payload, taskId } as any
   }, [])
 
   const latestTaskSelection = useMemo(() => {

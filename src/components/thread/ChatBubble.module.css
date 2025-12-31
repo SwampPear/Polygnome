@@ -222,3 +222,30 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+.runRow {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.runButton {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(240, 238, 233, 0.12);
+  background: linear-gradient(90deg, rgba(120, 182, 255, 0.28), rgba(118, 253, 196, 0.28));
+  color: var(--clouddancer-white);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.runButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.runError {
+  color: #ff9b8b;
+  font-size: 0.9rem;
+}

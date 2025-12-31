@@ -10,6 +10,8 @@ type RunStore = {
   runs: Record<string, RunRecord>
   latestByTask: Record<string, string>
   setLatestForTask: (threadId: string, taskId: string, runId: string) => void
+  latestBySelection: Record<string, string>
+  setLatestForSelection: (selectionKey: string, runId: string) => void
   upsertRun: (run: TaskRun, nodeRuns?: NodeRun[]) => void
   applyEvent: (evt: RunEvent) => void
 }
@@ -31,11 +33,19 @@ const isFinal = (status: TaskRun['status']) => ['failed', 'succeeded', 'canceled
 export const useRunStore = create<RunStore>((set, get) => ({
   runs: {},
   latestByTask: {},
+  latestBySelection: {},
 
   setLatestForTask: (threadId, taskId, runId) => {
     const key = `${threadId}:${taskId}`
     set(state => ({
       latestByTask: { ...state.latestByTask, [key]: runId }
+    }))
+  },
+
+  setLatestForSelection: (selectionKey, runId) => {
+    if (!selectionKey) return
+    set(state => ({
+      latestBySelection: { ...state.latestBySelection, [selectionKey]: runId }
     }))
   },
 

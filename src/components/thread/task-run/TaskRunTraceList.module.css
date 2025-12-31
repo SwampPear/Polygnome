@@ -1,0 +1,147 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(18, 18, 18, 0.7);
+  overflow: hidden;
+}
+
+.rowMain {
+  width: 100%;
+  border: none;
+  background: transparent;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 12px 14px;
+  gap: 12px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rowMain:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nodeIndex {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 700;
+}
+
+.nodeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nodeTitle {
+  font-weight: 700;
+  color: #f6f6f6;
+  word-break: break-word;
+}
+
+.nodeType {
+  font-size: 0.85rem;
+  color: #9ca3af;
+}
+
+.metaRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.duration {
+  color: #9ca3af;
+  font-size: 0.9rem;
+  min-width: 60px;
+  text-align: right;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  position: relative;
+  transition: transform 0.12s ease-in-out;
+}
+
+.chevron::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-left: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translate(-50%, -45%) rotate(-45deg);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.status_running .statusPill {
+  color: #8ef3bc;
+  border-color: rgba(142, 243, 188, 0.5);
+}
+
+.status_succeeded .statusPill {
+  color: #a6f0ae;
+  border-color: rgba(166, 240, 174, 0.45);
+}
+
+.status_failed .statusPill {
+  color: #f59f97;
+  border-color: rgba(245, 159, 151, 0.45);
+}
+
+.status_paused .statusPill {
+  color: #ffc980;
+  border-color: rgba(255, 201, 128, 0.45);
+}
+
+.status_canceled .statusPill,
+.status_queued .statusPill {
+  color: #d1d5db;
+  border-color: rgba(209, 213, 219, 0.35);
+}
+
+.status_skipped .statusPill {
+  color: #a1a1aa;
+  border-color: rgba(161, 161, 170, 0.35);
+  opacity: 0.8;
+}

@@ -1,12 +1,15 @@
 'use client'
 
-import ChatBar from '@/components/chat/ChatBar'
-import RunCard from '@/components/chat/RunCard'
-import { Bubble, PendingBubble, TaskSearchBubble } from '@/components/chat/ChatBubble'
+import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/components/thread/ChatBubble'
+import TaskRunMessage from '@/components/thread/task-run/TaskRunMessage'
 import { apiFetch } from '@/lib/api/api'
-import { ThreadEvent } from '@/lib/chat/types'
+import { TaskRunEventPayload, ThreadEvent } from '@/lib/chat/types'
+import { startRun } from '@/lib/task/runApi'
+import { TaskRunStatus } from '@/lib/task/runTypes'
+import { useRunStore } from '@/store/run.store'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Chatbar from './chatbar/Chatbar'
 import styles from './ChatInterface.module.css'
 import { useAssistantStream } from './hooks/useAssistantStream'
 import { useTaskEvents } from './hooks/useTaskEvents'
@@ -17,6 +20,8 @@ type GetEventsResponse = {
   events: ThreadEvent[]
 }
 
+const FINAL_RUN_STATUSES: TaskRunStatus[] = ['failed', 'succeeded', 'canceled']
+
 const ChatInterface = () => {
   // thread id slug
   const params = useParams<{ slug: string }>()
@@ -24,6 +29,10 @@ const ChatInterface = () => {
 
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const runs = useRunStore(s => s.runs)
+  const upsertRun = useRunStore(s => s.upsertRun)
+  const [pendingRuns, setPendingRuns] = useState<Record<string, boolean>>({})
+  const [runErrors, setRunErrors] = useState<Record<string, string>>({})
 
   // for auto-scroll to bottom of chat
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -39,8 +48,63 @@ const ChatInterface = () => {
     setEvents(prev => [...prev, event])
   }, [])
 
+  const parseRunPayload = useCallback((e: ThreadEvent): TaskRunEventPayload | null => {
+    if (e.type !== 'task_run') return null
+    let payload: any = null
+    if (typeof e.payload === 'string') {
+      try {
+        payload = JSON.parse(e.payload)
+      } catch {
+        payload = null
+      }
+    } else {
+      payload = e.payload ?? null
+    }
+    if (!payload) return null
+    const runId = payload.runId ? String(payload.runId) : undefined
+    if (!runId) return null
+    return {
+      runId,
+      taskId: payload.taskId ? String(payload.taskId) : undefined,
+      taskTitle: payload.taskTitle,
+      nodeCount: payload.nodeCount,
+      status: payload.status ?? payload.runStatus,
+      startedAt: payload.startedAt ?? payload.runStartedAt,
+      finishedAt: payload.finishedAt ?? payload.runFinishedAt,
+      resultPreview: payload.resultPreview,
+      failedNodeId: payload.failedNodeId,
+      failedNodeIndex: payload.failedNodeIndex,
+      sourceEventId: payload.sourceEventId ? String(payload.sourceEventId) : undefined
+    }
+  }, [])
+
   const displayEvents = useMemo(() => events, [events])
   const threadMessages = useMemo(() => messageEvents(events), [events])
+  const runOrderByEventId = useMemo(() => {
+    const counts: Record<string, number> = {}
+    const map: Record<string, number> = {}
+    events
+      .filter(e => e.type === 'task_run')
+      .sort((a, b) => a.seq - b.seq)
+      .forEach(e => {
+        const payload = parseRunPayload(e)
+        const key = payload?.taskId ?? 'unknown'
+        counts[key] = (counts[key] ?? 0) + 1
+        map[e.id] = counts[key]
+      })
+    return map
+  }, [events, parseRunPayload])
+
+  const selectionRunState = useMemo(() => {
+    const map: Record<string, { status?: TaskRunStatus }> = {}
+    events.forEach(ev => {
+      const payload = parseRunPayload(ev)
+      if (!payload?.sourceEventId || !payload.runId) return
+      const status = runs[payload.runId]?.run.status ?? payload.status
+      map[payload.sourceEventId] = { status }
+    })
+    return map
+  }, [events, parseRunPayload, runs])
 
   const {
     pendingAssistant,
@@ -69,6 +133,50 @@ const ChatInterface = () => {
     parseTaskSelectionPayload,
     isTaskSelection
   } = useTaskEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
+
+  const beginTaskRun = useCallback(
+    async ({ taskId, taskTitle, sourceEventId }: { taskId: string; taskTitle: string; sourceEventId?: string }) => {
+      if (!threadId || !taskId) return
+      const key = `${taskId}:${sourceEventId ?? 'na'}`
+      if (pendingRuns[key]) return
+      setPendingRuns(prev => ({ ...prev, [key]: true }))
+      setRunErrors(prev => ({ ...prev, [key]: '' }))
+      try {
+        const res = await startRun(taskId, threadId)
+        upsertRun(res.run, res.nodeRuns)
+        const payload: TaskRunEventPayload = {
+          runId: res.run.id,
+          taskId,
+          taskTitle,
+          nodeCount: taskDetails[taskId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
+          status: res.run.status,
+          runStatus: res.run.status,
+          startedAt: res.run.startedAt ?? res.run.createdAt,
+          runStartedAt: res.run.startedAt ?? res.run.createdAt,
+          runFinishedAt: res.run.finishedAt,
+          sourceEventId
+        }
+
+        const createdRunEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
+          method: 'POST',
+          body: JSON.stringify({
+            type: 'task_run',
+            role: 'system',
+            content: '',
+            payload
+          })
+        })
+
+        addEvent(createdRunEvent)
+        scrollToBottom()
+      } catch (err: any) {
+        setRunErrors(prev => ({ ...prev, [key]: err?.message ?? 'Failed to start run' }))
+      } finally {
+        setPendingRuns(prev => ({ ...prev, [key]: false }))
+      }
+    },
+    [threadId, pendingRuns, taskDetails, addEvent, scrollToBottom, upsertRun]
+  )
 
   // load thread events for current thread
   useEffect(() => {
@@ -169,20 +277,70 @@ const ChatInterface = () => {
           {status === 'error' && <div>Failed to load messages.</div>}
 
           {events.map(e => {
+            if (e.type === 'task_run') {
+              const payload = parseRunPayload(e)
+              const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
+              return (
+                <TaskRunMessage
+                  key={e.id}
+                  event={e}
+                  runOrder={runOrderByEventId[e.id]}
+                  nodes={detail?.nodes}
+                  taskStatus={detail?.status}
+                  onEnsureTaskLoaded={payload?.taskId ? loadTaskDetail : undefined}
+                  onRunAgain={
+                    payload?.taskId
+                      ? (taskId, title, sourceEventId) =>
+                          beginTaskRun({
+                            taskId,
+                            taskTitle: title,
+                            sourceEventId: sourceEventId ?? payload?.sourceEventId ?? e.id
+                          })
+                      : undefined
+                  }
+                />
+              )
+            }
+
             if (e.type === 'task') {
               const payload = parseTaskSelectionPayload(e)
 
               if (payload?.kind === 'task-selection') {
                 const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
+                const selectionKey = payload.taskId ? `${payload.taskId}:${e.id}` : e.id
+                const selectionRun = selectionRunState[e.id]
+                const pending = pendingRuns[selectionKey]
+                const error = runErrors[selectionKey]
+                const runLabel = selectionRun?.status
+                  ? FINAL_RUN_STATUSES.includes(selectionRun.status ?? 'queued')
+                    ? 'Already ran'
+                    : 'Running'
+                  : pending
+                    ? 'Starting…'
+                    : 'Run task'
+
                 return (
-                  <RunCard
+                  <TaskSelectionBubble
                     key={e.id}
-                    threadId={threadId}
                     taskId={payload.taskId}
                     taskTitle={payload.taskTitle ?? ''}
                     nodes={detail?.nodes}
-                    taskStatus={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
+                    status={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
                     onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
+                    onRunTask={
+                      payload.taskId
+                        ? () =>
+                            beginTaskRun({
+                              taskId: payload.taskId!,
+                              taskTitle: payload.taskTitle ?? '',
+                              sourceEventId: e.id
+                            })
+                        : undefined
+                    }
+                    runDisabled={!!selectionRun?.status}
+                    runLabel={runLabel}
+                    runPending={pending}
+                    runError={error}
                   />
                 )
               }
@@ -221,7 +379,7 @@ const ChatInterface = () => {
           <div ref={bottomRef} />
         </div>
         <div className={styles.fadeAfter} />
-        <ChatBar
+        <Chatbar
           onSubmit={sendMessage}
           onTaskClick={() => {
             void ensureTasksLoaded()

@@ -1,13 +1,13 @@
 'use client'
 
+import { useAuth } from '@/components/auth/AuthProvider'
 import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
-import { TaskSearchBubble } from '@/components/chat/ChatBubble'
+import { TaskSearchBubble } from '@/components/thread/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAuth } from '@/components/auth/AuthProvider'
-import ChatBar from '../../../../components/chat/ChatBar'
+import ChatBar from '../../../../components/thread/chatbar/Chatbar'
 import styles from './page.module.css'
 
 type TaskSummary = {

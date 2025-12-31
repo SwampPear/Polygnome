@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { subscribeRunEvents, startRun, pauseRun, resumeRun, cancelRun, getRun } from '@/lib/task/runApi'
+import { cancelRun, getRun, pauseRun, resumeRun, startRun, subscribeRunEvents } from '@/lib/task/runApi'
 import { NodeRun, TaskRun } from '@/lib/task/runTypes'
 import { useRunStore } from '@/store/run.store'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './RunCard.module.css'
 
 type TaskNodeSummary = { id: string; type?: string; title?: string }
@@ -15,6 +15,7 @@ type RunCardProps = {
   nodes?: TaskNodeSummary[]
   taskStatus?: 'idle' | 'loading' | 'error'
   onEnsureTaskLoaded?: (taskId: string) => void
+  selectionSeq?: number
 }
 
 const FINAL_STATUSES: TaskRun['status'][] = ['failed', 'succeeded', 'canceled']
@@ -25,9 +26,11 @@ const RunCard = ({
   taskTitle,
   nodes,
   taskStatus = 'idle',
-  onEnsureTaskLoaded
+  onEnsureTaskLoaded,
+  selectionSeq
 }: RunCardProps) => {
-  const storageKey = taskId ? `run:last:${threadId}:${taskId}` : ''
+  const selectionKey = taskId ? `sel:${threadId}:${taskId}:${selectionSeq ?? 'na'}` : ''
+  const storageKey = selectionKey ? `run:last:${selectionKey}` : ''
   const hydratingRef = useRef(false)
   const ensuredTaskRef = useRef(false)
   const [action, setAction] = useState<'idle' | 'starting' | 'pausing' | 'resuming' | 'canceling'>('idle')
@@ -37,11 +40,14 @@ const RunCard = ({
     ensuredTaskRef.current = false
   }, [taskId])
 
-  const latestRunId = useRunStore(s => (taskId ? s.latestByTask[`${threadId}:${taskId}`] : undefined))
+  const latestRunId = useRunStore(s =>
+    selectionKey ? s.latestBySelection[selectionKey] : taskId ? s.latestByTask[`${threadId}:${taskId}`] : undefined
+  )
   const runRecord = useRunStore(s => (latestRunId ? s.runs[latestRunId] : undefined))
   const upsertRun = useRunStore(s => s.upsertRun)
   const applyEvent = useRunStore(s => s.applyEvent)
   const setLatestForTask = useRunStore(s => s.setLatestForTask)
+  const setLatestForSelection = useRunStore(s => s.setLatestForSelection)
 
   const run = runRecord?.run
   const nodeRuns = useMemo(() => {
@@ -64,6 +70,7 @@ const RunCard = ({
         if (canceled) return
         upsertRun(res.run, res.nodeRuns)
         setLatestForTask(threadId, res.run.taskId || taskId, res.run.id)
+        if (selectionKey) setLatestForSelection(selectionKey, res.run.id)
       } catch {
         if (!canceled) localStorage.removeItem(storageKey)
       } finally {
@@ -147,7 +154,9 @@ const RunCard = ({
   }, [nodeRuns])
 
   const disabled = action !== 'idle'
-  const startEnabled = !!taskId && !!threadId && !disabled
+  const hasExistingRun = !!latestRunId
+  const startEnabled = !!taskId && !!threadId && !disabled && !hasExistingRun
+  const cardLocked = hasExistingRun
   const pauseEnabled = run?.status === 'running' && !disabled
   const resumeEnabled = run?.status === 'paused' && !disabled
   const cancelEnabled = !!run && !FINAL_STATUSES.includes(run.status) && !disabled
@@ -160,6 +169,7 @@ const RunCard = ({
       const res = await startRun(taskId, threadId)
       upsertRun(res.run, res.nodeRuns)
       setLatestForTask(threadId, taskId, res.run.id)
+      if (selectionKey) setLatestForSelection(selectionKey, res.run.id)
       if (storageKey && typeof window !== 'undefined') localStorage.setItem(storageKey, res.run.id)
     } catch (err: any) {
       setError(err?.message ?? 'Failed to start run')
@@ -213,15 +223,13 @@ const RunCard = ({
   const statusClass = run ? styles[`status_${run.status}`] ?? '' : ''
 
   return (
-    <div className={styles.card}>
-      <div className={styles.header}>
-        <div>
-          <div className={styles.label}>Task</div>
-          <div className={styles.title}>{taskTitle || 'Untitled task'}</div>
-        </div>
+    <div className={`${styles.card} ${cardLocked ? styles.cardLocked : ''}`}>
+      <div className={styles.header}>        
+        <div className={styles.title}>{taskTitle || 'Untitled task'}</div>
         <div className={`${styles.status} ${statusClass}`}>{statusLabel}</div>
       </div>
 
+      {/*
       <div className={styles.metaRow}>
         <div className={styles.metaItem}>
           <div className={styles.metaLabel}>Progress</div>
@@ -234,24 +242,10 @@ const RunCard = ({
           <div className={styles.metaValue}>{currentNodeId || '—'}</div>
         </div>
       </div>
+      */}
 
       {taskStatus === 'loading' && <div className={styles.hint}>Loading task nodes…</div>}
       {taskStatus === 'error' && <div className={styles.error}>Failed to load task nodes.</div>}
-
-      <div className={styles.actions}>
-        <button className={styles.primary} type='button' onClick={handleStart} disabled={!startEnabled}>
-          {action === 'starting' ? 'Starting…' : 'Run'}
-        </button>
-        <button className={styles.ghost} type='button' onClick={handlePause} disabled={!pauseEnabled}>
-          {action === 'pausing' ? 'Pausing…' : 'Pause'}
-        </button>
-        <button className={styles.ghost} type='button' onClick={handleResume} disabled={!resumeEnabled}>
-          {action === 'resuming' ? 'Resuming…' : 'Resume'}
-        </button>
-        <button className={styles.danger} type='button' onClick={handleCancel} disabled={!cancelEnabled}>
-          {action === 'canceling' ? 'Canceling…' : 'Cancel'}
-        </button>
-      </div>
 
       <div className={styles.nodeList}>
         {(nodes ?? []).map((n, idx) => {
@@ -271,6 +265,23 @@ const RunCard = ({
         {(!nodes || nodes.length === 0) && (
           <div className={styles.hint}>No nodes yet.</div>
         )}
+      </div>
+
+      <div className={styles.actions}>
+        {!hasExistingRun && (
+          <button className={styles.primary} type='button' onClick={handleStart} disabled={!startEnabled}>
+            {action === 'starting' ? 'Starting…' : 'Run'}
+          </button>
+        )}
+        <button className={styles.ghost} type='button' onClick={handlePause} disabled={!pauseEnabled || cardLocked}>
+          {action === 'pausing' ? 'Pausing…' : 'Pause'}
+        </button>
+        <button className={styles.ghost} type='button' onClick={handleResume} disabled={!resumeEnabled || cardLocked}>
+          {action === 'resuming' ? 'Resuming…' : 'Resume'}
+        </button>
+        <button className={styles.danger} type='button' onClick={handleCancel} disabled={!cancelEnabled || cardLocked}>
+          {action === 'canceling' ? 'Canceling…' : 'Cancel'}
+        </button>
       </div>
 
       {lastError && <div className={styles.error}>Last error: {lastError}</div>}

@@ -31,6 +31,11 @@ type TaskSelectionBubbleProps = {
   status?: 'idle' | 'loading' | 'error'
   executingNodeIds?: ExecutingNodeMap
   onEnsureTaskLoaded?: (taskId: string) => void
+  onRunTask?: () => void
+  runLabel?: string
+  runDisabled?: boolean
+  runPending?: boolean
+  runError?: string | null
 }
 
 type TaskNodeRow =
@@ -121,7 +126,12 @@ export const TaskSelectionBubble = ({
   nodes,
   status = 'idle',
   executingNodeIds,
-  onEnsureTaskLoaded
+  onEnsureTaskLoaded,
+  onRunTask,
+  runLabel,
+  runDisabled,
+  runPending,
+  runError
 }: TaskSelectionBubbleProps) => {
   // ensure details are fetched even if the caller hasn't yet (fire once per taskId)
   const ensuredRef = useRef<string | null>(null)
@@ -152,6 +162,8 @@ export const TaskSelectionBubble = ({
   })()
 
   const hasMessageRows = rows[0]?.kind === 'message'
+  const showRun = !!onRunTask
+  const buttonLabel = runPending ? 'Starting…' : runLabel ?? 'Run task'
 
   return (
     <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
@@ -182,6 +194,19 @@ export const TaskSelectionBubble = ({
                 </div>
               )
             })}
+          </div>
+        )}
+        {showRun && (
+          <div className={styles.runRow}>
+            <button
+              type='button'
+              className={styles.runButton}
+              onClick={onRunTask}
+              disabled={runDisabled || runPending}
+            >
+              {buttonLabel}
+            </button>
+            {runError && <div className={styles.runError}>{runError}</div>}
           </div>
         )}
       </div>

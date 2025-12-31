@@ -10,6 +10,11 @@
   gap: 10px;
 }
 
+.cardLocked {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
 .header {
   display: flex;
   align-items: center;

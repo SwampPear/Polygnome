@@ -1,10 +1,10 @@
 'use client'
 
 import { useAuth } from '@/components/auth/AuthProvider'
-import ChatInterface from '@/components/chat/ChatInterface'
 import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
 import { ThreadNameInput } from '@/components/layout/menu/save/NameInput'
 import SaveMenu from '@/components/layout/menu/save/SaveMenu'
+import ChatInterface from '@/components/thread/ChatInterface'
 import { useUIStore } from '@/store/ui.store'
 import { notFound } from 'next/navigation'
 import { useEffect } from 'react'
