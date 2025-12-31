@@ -1,6 +1,8 @@
 'use client'
 
 import { apiFetch } from '@/lib/api/api'
+import { Thread } from '@/lib/thread/types'
+import { useThreadStore } from '@/store/thread.store'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './NameInput.module.css'
@@ -24,6 +26,7 @@ type NameInputProps = {
   style?: React.CSSProperties
 
   // Specialized behavior injected by wrapper components
+  externalValue?: string
   load?: () => Promise<string | null>
   save?: (next: string) => Promise<void>
 
@@ -40,6 +43,7 @@ export const NameInput = ({
   maxCh = 32,
   maxWidthPx = 160,
   style,
+  externalValue,
   load,
   save,
   savingClassName
@@ -112,6 +116,17 @@ export const NameInput = ({
     }
   }, [value, save, debounceMs])
 
+  // sync external title updates (like auto-title) when not actively editing unsaved text
+  useEffect(() => {
+    if (externalValue == null) return
+    const next = externalValue.trim() || placeholder
+    if (value === next) return
+    if (!hydratedRef.current || value === lastSavedRef.current) {
+      setValue(next)
+      lastSavedRef.current = next
+    }
+  }, [externalValue, placeholder, value])
+
   const rootClass = [
     styles.input,
     className,
@@ -134,34 +149,34 @@ export const NameInput = ({
 /**
  * Specialized NameInput wrapper: thread title
  */
-type Thread = {
-  id: string
-  title: string
-}
-
 export const ThreadNameInput = () => {
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
+  const upsertThread = useThreadStore(s => s.upsertThread)
+  const updateTitle = useThreadStore(s => s.updateTitle)
+  const thread = useThreadStore(s => (threadId ? s.threads[threadId] : undefined))
 
   const load = useMemo(() => {
     if (!threadId) return undefined
     return async () => {
       const res = await apiFetch<{ thread: Thread }>(`/thread/${threadId}`, { method: 'GET' })
+      if (res?.thread) upsertThread(res.thread)
       return res?.thread?.title ?? null
     }
-  }, [threadId])
+  }, [threadId, upsertThread])
 
   const save = useMemo(() => {
     if (!threadId) return undefined
     return async (next: string) => {
       await apiFetch(`/thread/${threadId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ title: next })
+        body: JSON.stringify({ title: next, titleMode: 'manual' })
       })
+      updateTitle(threadId, next, 'manual')
     }
-  }, [threadId])
+  }, [threadId, updateTitle])
 
-  return <NameInput load={load} save={save} />
+  return <NameInput load={load} save={save} externalValue={thread?.title} />
 }
 
 type Task = {

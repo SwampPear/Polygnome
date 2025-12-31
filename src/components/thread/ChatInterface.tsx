@@ -4,13 +4,16 @@ import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/
 import TaskRunMessage from '@/components/thread/task-run/TaskRunMessage'
 import { apiFetch } from '@/lib/api/api'
 import { TaskRunEventPayload, ThreadEvent } from '@/lib/chat/types'
+import { Thread } from '@/lib/thread/types'
 import { startRun } from '@/lib/task/runApi'
 import { TaskRunStatus } from '@/lib/task/runTypes'
 import { useRunStore } from '@/store/run.store'
+import { useThreadStore } from '@/store/thread.store'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Chatbar from './chatbar/Chatbar'
 import styles from './ChatInterface.module.css'
+import { useAutoTitle } from './hooks/useAutoTitle'
 import { useAssistantStream } from './hooks/useAssistantStream'
 import { useTaskEvents } from './hooks/useTaskEvents'
 import { buildModelMessages, messageEvents } from './utils'
@@ -31,6 +34,8 @@ const ChatInterface = () => {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const runs = useRunStore(s => s.runs)
   const upsertRun = useRunStore(s => s.upsertRun)
+  const thread = useThreadStore(s => (threadId ? s.threads[threadId] : undefined))
+  const upsertThread = useThreadStore(s => s.upsertThread)
   const [pendingRuns, setPendingRuns] = useState<Record<string, boolean>>({})
   const [runErrors, setRunErrors] = useState<Record<string, string>>({})
 
@@ -133,6 +138,7 @@ const ChatInterface = () => {
     parseTaskSelectionPayload,
     isTaskSelection
   } = useTaskEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
+  useAutoTitle({ threadId, events: threadMessages })
 
   const beginTaskRun = useCallback(
     async ({ taskId, taskTitle, sourceEventId }: { taskId: string; taskTitle: string; sourceEventId?: string }) => {
@@ -201,6 +207,28 @@ const ChatInterface = () => {
     load()
     return () => stopLLMStream()
   }, [threadId])
+
+  // hydrate thread metadata for the active thread (used for auto-title + header)
+  useEffect(() => {
+    if (!threadId) return
+    if (thread) return
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await apiFetch<{ thread: Thread }>(`/thread/${threadId}`, { method: 'GET' })
+        if (!cancelled && res?.thread) {
+          upsertThread(res.thread)
+        }
+      } catch {
+        // ignore
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [threadId, thread, upsertThread])
 
   // Kick off the initial assistant response (and show the pending bubble) once the first user
   // message is loaded from the API.
@@ -324,8 +352,6 @@ const ChatInterface = () => {
                     key={e.id}
                     taskId={payload.taskId}
                     taskTitle={payload.taskTitle ?? ''}
-                    nodes={detail?.nodes}
-                    status={detail?.status ?? (payload.taskId ? 'loading' : 'idle')}
                     onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
                     onRunTask={
                       payload.taskId

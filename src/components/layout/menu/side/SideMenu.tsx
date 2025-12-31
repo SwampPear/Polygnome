@@ -1,20 +1,14 @@
 'use client'
 
 import { apiFetch } from '@/lib/api/api'
+import { Thread } from '@/lib/thread/types'
+import { useThreadStore } from '@/store/thread.store'
 import { useUIStore } from '@/store/ui.store'
 import { useEffect, useMemo, useState } from 'react'
 import Background from './Background'
 import { ContextMenuLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
 import { Divider, Header, Logo } from './Elements'
 import styles from './SideMenu.module.css'
-
-// TODO: move this to types
-type Thread = {
-  id: string
-  title: string
-  createdAt: string
-  updatedAt: string
-}
 
 type Task = {
   id: string
@@ -47,7 +41,10 @@ const MenuClosed = (props: { open: boolean }) => {
 
 // Menu container for user's threads.
 const ThreadsContainer = (props: { open: boolean }) => {
-  const [threads, setThreads] = useState<Thread[]>([])
+  const threadsMap = useThreadStore(s => s.threads)
+  const threads = useMemo(() => Object.values(threadsMap), [threadsMap])
+  const setThreads = useThreadStore(s => s.setThreads)
+  const removeThread = useThreadStore(s => s.removeThread)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   const threadButtons = useMemo(() => {
@@ -87,7 +84,7 @@ const ThreadsContainer = (props: { open: boolean }) => {
           onDelete={async () => {
             await apiFetch(`/thread/${t.id}`, { method: 'DELETE' })
             // optimistic UI
-            setThreads(prev => prev.filter(x => x.id !== t.id))
+            removeThread(t.id)
           }}
         />
       ))}
