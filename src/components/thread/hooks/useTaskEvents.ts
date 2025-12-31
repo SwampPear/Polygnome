@@ -63,7 +63,7 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
         payload = null
       }
     } else {
-      payload = e.payload ?? null
+      payload = e.payload ?? null as any
     }
 
     if (!payload || payload.kind !== 'task-selection') return null

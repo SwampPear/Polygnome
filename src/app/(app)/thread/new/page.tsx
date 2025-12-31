@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTypewriter } from '../../../../components/thread/chatbar/useTypewriter'
 import ChatBar from '../../../../components/thread/chatbar/Chatbar'
 import styles from './page.module.css'
 
@@ -19,6 +20,14 @@ type GetTasksResponse = {
   tasks: TaskSummary[]
 }
 
+const CTA_PHRASES = [
+  "What's up?",
+  'What are we building today?',
+  'Drop a thought',
+  'Ask me anything',
+  'Want to brainstorm?'
+]
+
 const Page = () => {
   const open = useUIStore(s => s.sidebarOpen)
   const router = useRouter()
@@ -29,6 +38,7 @@ const Page = () => {
   const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [taskQuery, setTaskQuery] = useState('')
   const taskLoadRef = useRef(false)
+  const { text: ctaText } = useTypewriter(CTA_PHRASES)
 
   const filteredTasks = useMemo(() => {
     const q = taskQuery.trim().toLowerCase()
@@ -118,7 +128,11 @@ const Page = () => {
       <AuthMenu absolute/>
       <div className={`${styles.wrapper} ${open ? styles.wrapperShifted : ''}`}>
         <div className={styles.chatWrapper}>
-          <div className={styles.newToast}>Ask Away</div>
+          <div className={styles.newToast}>
+            <span className={styles.typewriter}>
+              <span>{ctaText}</span>
+            </span>
+          </div>
 
           {showTaskSearch && (
             <TaskSearchBubble
@@ -137,7 +151,6 @@ const Page = () => {
 
           <ChatBar
             disabled={isCreating}
-            showTypewriter
             onSubmit={createThread}
             onTaskClick={() => {
               void ensureTasksLoaded()

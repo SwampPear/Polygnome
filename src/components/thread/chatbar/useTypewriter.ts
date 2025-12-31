@@ -11,10 +11,10 @@ type Options = {
 }
 
 const defaultOptions: Required<Omit<Options, 'disabled'>> = {
-  typingRange: [45, 70],
-  deletingRange: [25, 45],
-  pauseAfterType: [1200, 1800],
-  pauseAfterDelete: [250, 500]
+  typingRange: [60, 90],
+  deletingRange: [35, 60],
+  pauseAfterType: [2000, 2800],
+  pauseAfterDelete: [500, 800]
 }
 
 const randomBetween = ([min, max]: Range) => Math.floor(Math.random() * (max - min + 1)) + min
