@@ -137,6 +137,7 @@ const Page = () => {
 
           <ChatBar
             disabled={isCreating}
+            showTypewriter
             onSubmit={createThread}
             onTaskClick={() => {
               void ensureTasksLoaded()
