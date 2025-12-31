@@ -4,17 +4,18 @@ import { Bubble, PendingBubble, TaskSearchBubble, TaskSelectionBubble } from '@/
 import TaskRunMessage from '@/components/thread/task-run/TaskRunMessage'
 import { apiFetch } from '@/lib/api/api'
 import { TaskRunEventPayload, ThreadEvent } from '@/lib/chat/types'
-import { Thread } from '@/lib/thread/types'
 import { startRun } from '@/lib/task/runApi'
 import { TaskRunStatus } from '@/lib/task/runTypes'
+import { validateTask, type TaskValidationResult } from '@/lib/task/validate'
+import { Thread } from '@/lib/thread/types'
 import { useRunStore } from '@/store/run.store'
 import { useThreadStore } from '@/store/thread.store'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Chatbar from './chatbar/Chatbar'
 import styles from './ChatInterface.module.css'
-import { useAutoTitle } from './hooks/useAutoTitle'
 import { useAssistantStream } from './hooks/useAssistantStream'
+import { useAutoTitle } from './hooks/useAutoTitle'
 import { useTaskEvents } from './hooks/useTaskEvents'
 import { buildModelMessages, messageEvents } from './utils'
 
@@ -111,6 +112,19 @@ const ChatInterface = () => {
     return map
   }, [events, parseRunPayload, runs])
 
+  const taskValidationById = useMemo(() => {
+    const map: Record<string, TaskValidationResult> = {}
+    Object.entries(taskDetails).forEach(([taskId, detail]) => {
+      map[taskId] = validateTask(detail?.nodes ?? [], detail?.edges ?? [])
+    })
+    return map
+  }, [taskDetails])
+
+  const validationMessage = useCallback((validation?: TaskValidationResult) => {
+    if (!validation || validation.isValid) return ''
+    return validation.errors.map((e) => e.message).join(' · ')
+  }, [])
+
   const {
     pendingAssistant,
     setPendingAssistant,
@@ -145,6 +159,15 @@ const ChatInterface = () => {
       if (!threadId || !taskId) return
       const key = `${taskId}:${sourceEventId ?? 'na'}`
       if (pendingRuns[key]) return
+
+      const detail = taskDetails[taskId]
+      const validation = taskValidationById[taskId]
+      if (detail?.status === 'idle' && validation && !validation.isValid) {
+        const message = validationMessage(validation) || 'Task needs at least one input and one output node'
+        setRunErrors(prev => ({ ...prev, [key]: message }))
+        return
+      }
+
       setPendingRuns(prev => ({ ...prev, [key]: true }))
       setRunErrors(prev => ({ ...prev, [key]: '' }))
       try {
@@ -181,7 +204,7 @@ const ChatInterface = () => {
         setPendingRuns(prev => ({ ...prev, [key]: false }))
       }
     },
-    [threadId, pendingRuns, taskDetails, addEvent, scrollToBottom, upsertRun]
+    [threadId, pendingRuns, taskDetails, addEvent, scrollToBottom, upsertRun, taskValidationById, validationMessage]
   )
 
   // load thread events for current thread
@@ -308,6 +331,11 @@ const ChatInterface = () => {
             if (e.type === 'task_run') {
               const payload = parseRunPayload(e)
               const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
+              const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
+              const runDisabledReason =
+                detail?.status === 'idle' && validation && !validation.isValid
+                  ? validationMessage(validation)
+                  : ''
               return (
                 <TaskRunMessage
                   key={e.id}
@@ -316,6 +344,7 @@ const ChatInterface = () => {
                   nodes={detail?.nodes}
                   taskStatus={detail?.status}
                   onEnsureTaskLoaded={payload?.taskId ? loadTaskDetail : undefined}
+                  runDisabledReason={runDisabledReason || undefined}
                   onRunAgain={
                     payload?.taskId
                       ? (taskId, title, sourceEventId) =>
@@ -335,10 +364,15 @@ const ChatInterface = () => {
 
               if (payload?.kind === 'task-selection') {
                 const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
+                const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
+                const validationError =
+                  detail?.status === 'idle' && validation && !validation.isValid
+                    ? validationMessage(validation)
+                    : ''
                 const selectionKey = payload.taskId ? `${payload.taskId}:${e.id}` : e.id
                 const selectionRun = selectionRunState[e.id]
                 const pending = pendingRuns[selectionKey]
-                const error = runErrors[selectionKey]
+                const error = validationError || runErrors[selectionKey]
                 const runLabel = selectionRun?.status
                   ? FINAL_RUN_STATUSES.includes(selectionRun.status ?? 'queued')
                     ? 'Already ran'
@@ -363,7 +397,7 @@ const ChatInterface = () => {
                             })
                         : undefined
                     }
-                    runDisabled={!!selectionRun?.status}
+                    runDisabled={!!selectionRun?.status || !!validationError}
                     runLabel={runLabel}
                     runPending={pending}
                     runError={error}

@@ -18,6 +18,16 @@ const NODE_TYPES: DropdownItem<NodeType>[] = [
 const CreateNodeButton = () => {
   const addNode = useTaskEditorStore((s) => s.addNode)
   const viewport = useTaskEditorStore((s) => s.viewport)
+  const validation = useTaskEditorStore((s) => s.validation)
+
+  const missingInput = validation.errors.some((e) => e.id === 'missing_input')
+  const missingOutput = validation.errors.some((e) => e.id === 'missing_output')
+
+  const items = NODE_TYPES.map((item) => {
+    if (item.id === 'input') return { ...item, emphasis: missingInput }
+    if (item.id === 'output') return { ...item, emphasis: missingOutput }
+    return item
+  })
 
   const createAtCenter = (type: NodeType) => {
     // screen-space center
@@ -51,7 +61,7 @@ const CreateNodeButton = () => {
     <Dropdown<NodeType>
       modal={false}
       ariaLabel='Create node'
-      items={NODE_TYPES}
+      items={items}
       onSelect={createAtCenter}
       side='bottom'
       align='start'

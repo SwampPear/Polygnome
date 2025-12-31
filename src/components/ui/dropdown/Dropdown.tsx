@@ -7,6 +7,7 @@ export type DropdownItem<T extends string = string> = {
   id: T
   label: string
   disabled?: boolean
+  emphasis?: boolean
 }
 
 type Props<T extends string> = {
@@ -53,7 +54,7 @@ const Dropdown = <T extends string>({
           {items.map(item => (
             <DropdownMenu.Item
               key={item.id}
-              className={styles.item}
+              className={[styles.item, item.emphasis ? styles.itemEmphasis : ''].filter(Boolean).join(' ')}
               disabled={item.disabled}
               onSelect={() => onSelect(item.id)}
             >

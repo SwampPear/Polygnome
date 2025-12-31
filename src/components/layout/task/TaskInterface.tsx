@@ -1,6 +1,7 @@
 'use client'
 
 import { apiFetch } from '@/lib/api/api'
+import { validateTask } from '@/lib/task/validate'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import PropertiesPanel from './PropertiesPanel'
 import TaskEdges from './TaskEdges'
 import styles from './TaskInterface.module.css'
 import TaskNode from './node/TaskNode'
+import ValidationPanel from './ValidationPanel'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
@@ -72,9 +74,12 @@ const TaskInterface = () => {
         const loadedEdges = (res as any)?.task?.edges ?? (res as any)?.edges ?? []
 
         // hydrate store directly (no store API needed)
+        const nodes = Array.isArray(loadedNodes) ? loadedNodes : []
+        const edges = Array.isArray(loadedEdges) ? loadedEdges : []
         useTaskEditorStore.setState({
-          nodes: Array.isArray(loadedNodes) ? loadedNodes : [],
-          edges: Array.isArray(loadedEdges) ? loadedEdges : []
+          nodes,
+          edges,
+          validation: validateTask(nodes, edges)
         })
 
         loadedOnceRef.current = true
@@ -416,6 +421,7 @@ const TaskInterface = () => {
           </g>
         </svg>
       </div>
+      <ValidationPanel />
       <PropertiesPanel />
     </>
   )

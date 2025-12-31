@@ -20,6 +20,7 @@ type TaskRunMessageProps = {
   taskStatus?: 'idle' | 'loading' | 'error'
   onEnsureTaskLoaded?: (taskId: string) => void
   onRunAgain?: (taskId: string, taskTitle: string, sourceEventId?: string) => void
+  runDisabledReason?: string
 }
 
 const FINAL_STATUSES: TaskRunStatus[] = ['failed', 'succeeded', 'canceled']
@@ -112,7 +113,15 @@ const statusLabel = (status?: TaskRunStatus) => {
   }
 }
 
-const TaskRunMessage = ({ event, runOrder, nodes, taskStatus = 'idle', onEnsureTaskLoaded, onRunAgain }: TaskRunMessageProps) => {
+const TaskRunMessage = ({
+  event,
+  runOrder,
+  nodes,
+  taskStatus = 'idle',
+  onEnsureTaskLoaded,
+  onRunAgain,
+  runDisabledReason
+}: TaskRunMessageProps) => {
   const payload = useMemo(() => parseRunPayload(event), [event])
   const runId = payload?.runId ?? ''
   const taskId = payload?.taskId
@@ -461,11 +470,18 @@ const TaskRunMessage = ({ event, runOrder, nodes, taskStatus = 'idle', onEnsureT
               </button>
             )}
             {FINAL_STATUSES.includes(runStatus) && taskId && (
-              <button type='button' className={styles.primary} onClick={handleRunAgain}>
+              <button
+                type='button'
+                className={styles.primary}
+                onClick={handleRunAgain}
+                disabled={!!runDisabledReason}
+                title={runDisabledReason || undefined}
+              >
                 Run again
               </button>
             )}
           </div>
+          {runDisabledReason && <div className={styles.error}>{runDisabledReason}</div>}
         </div>
       </Frosted>
     </div>

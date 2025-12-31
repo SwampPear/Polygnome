@@ -3,6 +3,7 @@
 import { apiFetch } from '@/lib/api/api'
 import { makeDebounced } from '@/lib/task/saveDebounce'
 import type { Bounds, Edge, Node, NodeType } from '@/lib/task/types'
+import { validateTask, type TaskValidationResult } from '@/lib/task/validate'
 import { v4 as uid } from 'uuid'
 import { create } from 'zustand'
 
@@ -28,6 +29,7 @@ type TaskEditorState = {
   nodes: Node[]
   edges: Edge[]
   viewport: Viewport
+  validation: TaskValidationResult
 
   bindTask: (taskId: string) => void
   unbindTask: () => void
@@ -70,6 +72,7 @@ type TaskEditorState = {
   deleteEdge: (id: string) => void
 
   pruneEdgesForNode: (nodeId: string) => void
+  revalidate: () => void
 
   // internal
   _scheduleSave: () => void
@@ -99,6 +102,7 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
     nodes: [],
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
+    validation: validateTask([], []),
 
     bindTask: (taskId) => {
       set({ taskId })
@@ -145,6 +149,11 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
         viewport: typeof next === 'function' ? next(s.viewport) : next
       })),
 
+    revalidate: () =>
+      set((s) => ({
+        validation: validateTask(s.nodes, s.edges)
+      })),
+
     addNode: (opts) => {
       const type = opts?.type ?? 'prompt'
       const at = opts?.at
@@ -158,36 +167,41 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
 
       const node: Node = { id: uid(), type, bounds } as Node
 
-      set((s) => ({ nodes: [...s.nodes, node] }))
+      set((s) => {
+        const nodes = [...s.nodes, node]
+        return { nodes, validation: validateTask(nodes, s.edges) }
+      })
       get()._scheduleSave()
     },
 
     moveNode: (id, dx, dy) => {
-      set((s) => ({
-        nodes: s.nodes.map((n) =>
+      set((s) => {
+        const nodes = s.nodes.map((n) =>
           n.id === id
             ? { ...n, bounds: { ...n.bounds, x: n.bounds.x + dx, y: n.bounds.y + dy } }
             : n
         )
-      }))
+        return { nodes, validation: validateTask(nodes, s.edges) }
+      })
       get()._scheduleSave()
     },
 
     resizeNode: (id, dw, dh) => {
-      set((s) => ({
-        nodes: s.nodes.map((n) => {
+      set((s) => {
+        const nodes = s.nodes.map((n) => {
           if (n.id !== id) return n
           const w = Math.max(2, n.bounds.w + dw)
           const h = Math.max(2, n.bounds.h + dh)
           return { ...n, bounds: { ...n.bounds, w, h } }
         })
-      }))
+        return { nodes, validation: validateTask(nodes, s.edges) }
+      })
       get()._scheduleSave()
     },
 
     editNode: (id, patch) => {
-      set((s) => ({
-        nodes: s.nodes.map((n) => {
+      set((s) => {
+        const nodes = s.nodes.map((n) => {
           if (n.id !== id) return n
 
           const next: any = { ...n, ...patch }
@@ -197,28 +211,30 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
 
           return next as Node
         })
-      }))
+        return { nodes, validation: validateTask(nodes, s.edges) }
+      })
       get()._scheduleSave()
     },
     deleteNode: (id) => {
       set((s) => {
         const nextNodes = s.nodes.filter((n) => n.id !== id)
         if (nextNodes.length === s.nodes.length) return s // no-op if not found
-    
+
         const nextEdges = s.edges.filter((e) => e.from.nodeId !== id && e.to.nodeId !== id)
-    
+
         const nextSelected = s.selectedNodeId === id ? null : s.selectedNodeId
         const nextConnecting =
           s.connecting && (s.connecting.from.nodeId === id) ? null : s.connecting
-    
+
         return {
           nodes: nextNodes,
           edges: nextEdges,
           selectedNodeId: nextSelected,
-          connecting: nextConnecting
+          connecting: nextConnecting,
+          validation: validateTask(nextNodes, nextEdges)
         }
       })
-    
+
       get()._scheduleSave()
     },
 
@@ -267,7 +283,8 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
         )
         if (dup) return s
 
-        return { edges: [...s.edges, { id, ...edge }] }
+        const edges = [...s.edges, { id, ...edge }]
+        return { edges, validation: validateTask(s.nodes, edges) }
       })
 
       get()._scheduleSave()
@@ -289,14 +306,18 @@ export const useTaskEditorStore = create<TaskEditorState>()((set, get) => {
     },
 
     deleteEdge: (id) => {
-      set((s) => ({ edges: s.edges.filter((e) => e.id !== id) }))
+      set((s) => {
+        const edges = s.edges.filter((e) => e.id !== id)
+        return { edges, validation: validateTask(s.nodes, edges) }
+      })
       get()._scheduleSave()
     },
 
     pruneEdgesForNode: (nodeId) => {
-      set((s) => ({
-        edges: s.edges.filter((e) => e.from.nodeId !== nodeId && e.to.nodeId !== nodeId)
-      }))
+      set((s) => {
+        const edges = s.edges.filter((e) => e.from.nodeId !== nodeId && e.to.nodeId !== nodeId)
+        return { edges, validation: validateTask(s.nodes, edges) }
+      })
       get()._scheduleSave()
     }
   }

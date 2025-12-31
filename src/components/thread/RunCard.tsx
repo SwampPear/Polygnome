@@ -2,6 +2,7 @@
 
 import { cancelRun, getRun, pauseRun, resumeRun, startRun, subscribeRunEvents } from '@/lib/task/runApi'
 import { NodeRun, TaskRun } from '@/lib/task/runTypes'
+import { validateTask } from '@/lib/task/validate'
 import { useRunStore } from '@/store/run.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './RunCard.module.css'
@@ -153,9 +154,13 @@ const RunCard = ({
     return failed?.errorText ?? null
   }, [nodeRuns])
 
+  const validation = useMemo(() => validateTask(nodes ?? [], []), [nodes])
+
   const disabled = action !== 'idle'
   const hasExistingRun = !!latestRunId
-  const startEnabled = !!taskId && !!threadId && !disabled && !hasExistingRun
+  const invalidTask = taskStatus !== 'loading' && validation && !validation.isValid
+  const validationErrorText = invalidTask ? validation.errors.map((e) => e.message).join(' · ') : ''
+  const startEnabled = !!taskId && !!threadId && !disabled && !hasExistingRun && !invalidTask
   const cardLocked = hasExistingRun
   const pauseEnabled = run?.status === 'running' && !disabled
   const resumeEnabled = run?.status === 'paused' && !disabled
@@ -267,9 +272,21 @@ const RunCard = ({
         )}
       </div>
 
+      {invalidTask && (
+        <div className={styles.hint}>
+          {validationErrorText || 'Task needs at least one input and one output node.'}
+        </div>
+      )}
+
       <div className={styles.actions}>
         {!hasExistingRun && (
-          <button className={styles.primary} type='button' onClick={handleStart} disabled={!startEnabled}>
+          <button
+            className={styles.primary}
+            type='button'
+            onClick={handleStart}
+            disabled={!startEnabled}
+            title={invalidTask ? validationErrorText || 'Task needs at least one input and one output node' : undefined}
+          >
             {action === 'starting' ? 'Starting…' : 'Run'}
           </button>
         )}

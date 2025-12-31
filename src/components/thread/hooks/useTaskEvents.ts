@@ -27,6 +27,12 @@ type TaskNodeSummary = {
   title: string
 }
 
+type TaskEdgeSummary = {
+  id?: string
+  from?: { nodeId?: string; port?: string }
+  to?: { nodeId?: string; port?: string }
+}
+
 export type TaskSelectionPayload = {
   kind: 'task-selection'
   taskId?: string
@@ -45,7 +51,7 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
   const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [taskQuery, setTaskQuery] = useState('')
   const [taskDetails, setTaskDetails] = useState<
-    Record<string, { nodes: TaskNodeSummary[]; status: 'idle' | 'loading' | 'error' }>
+    Record<string, { nodes: TaskNodeSummary[]; edges: TaskEdgeSummary[]; status: 'idle' | 'loading' | 'error' }>
   >({})
   const [executingNodeIds, setExecutingNodeIds] = useState<Record<string, boolean>>({})
 
@@ -136,34 +142,65 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     }))
   }, [])
 
+  const normalizeTaskEdges = useCallback((raw: any): TaskEdgeSummary[] => {
+    const tryParseString = (value: string) => {
+      try {
+        return JSON.parse(value)
+      } catch {
+        try {
+          const decoded = atob(value)
+          return JSON.parse(decoded)
+        } catch {
+          return null
+        }
+      }
+    }
+
+    let edges: any = raw
+    if (typeof raw === 'string') {
+      edges = tryParseString(raw) ?? []
+    } else if (!Array.isArray(raw) && raw != null && typeof raw === 'object' && 'data' in raw) {
+      const maybeArray = (raw as any).data
+      edges = Array.isArray(maybeArray) ? maybeArray : []
+    }
+
+    if (!Array.isArray(edges)) return []
+
+    return edges
+      .map((e: any) => (e && typeof e === 'object' ? e : null))
+      .filter((e): e is TaskEdgeSummary => !!e)
+  }, [])
+
   const loadTaskDetail = useCallback(
     async (taskId: string) => {
       if (!taskId) return
 
       setTaskDetails(prev => ({
         ...prev,
-        [taskId]: prev[taskId] ?? { nodes: [], status: 'loading' }
+        [taskId]: prev[taskId] ?? { nodes: [], edges: [], status: 'loading' }
       }))
       
       try {
         const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
         const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
+        const edges = (res as any)?.task?.edges ?? (res as any)?.edges ?? []
         console.log(JSON.stringify(nodes))
         const mapped = normalizeTaskNodes(nodes)
+        const mappedEdges = normalizeTaskEdges(edges)
         setTaskDetails(prev => ({
           ...prev,
-          [taskId]: { nodes: mapped, status: 'idle' }
+          [taskId]: { nodes: mapped, edges: mappedEdges, status: 'idle' }
         }))
         
       } catch {
         console.log('err')
         setTaskDetails(prev => ({
           ...prev,
-          [taskId]: { nodes: [], status: 'error' }
+          [taskId]: { nodes: [], edges: [], status: 'error' }
         }))
       }
     },
-    [normalizeTaskNodes]
+    [normalizeTaskNodes, normalizeTaskEdges]
   )
 
   // Load selected task detail (nodes) when a selection exists.
