@@ -134,7 +134,7 @@ const ChatInterface = () => {
   const taskValidationById = useMemo(() => {
     const map: Record<string, TaskValidationResult> = {}
     Object.entries(taskDetails).forEach(([taskId, detail]) => {
-      map[taskId] = validateTask(detail?.nodes ?? [], detail?.edges ?? [])
+      map[taskId] = validateTask(detail?.nodes as any ?? [], detail?.edges as any ?? [])
     })
     return map
   }, [taskDetails])
@@ -172,8 +172,8 @@ const ChatInterface = () => {
       }
 
       const detail = await fetchDetail()
-      const nodes = detail?.nodes ?? []
-      const edges = detail?.edges ?? []
+      const nodes = detail?.nodes as any ?? []
+      const edges = detail?.edges as any ?? []
       const validation = validateTask(nodes, edges)
 
       setTaskPreflight(prev => ({ ...prev, [taskId]: validation.errors.length > 0 ? validation : null }))
