@@ -7,9 +7,6 @@ import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './NameInput.module.css'
 
-// Clamps a number between two others.
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
-
 /**
  * Generic, reusable NameInput.
  * - Handles: value state, hydrate, debounced save, width calc, blur trim, saving flag.
@@ -20,8 +17,6 @@ type NameInputProps = {
   initialValue?: string
   placeholder?: string
   debounceMs?: number
-  minCh?: number
-  maxCh?: number
   maxWidthPx?: number
   style?: React.CSSProperties
 
@@ -39,8 +34,6 @@ export const NameInput = ({
   initialValue = 'Untitled',
   placeholder = 'Untitled',
   debounceMs = 450,
-  minCh = 16,
-  maxCh = 16,
   maxWidthPx = 240,
   style,
   externalValue,
@@ -50,11 +43,6 @@ export const NameInput = ({
 }: NameInputProps) => {
   const [value, setValue] = useState(initialValue)
   const [saving, setSaving] = useState(false)
-
-  const width = useMemo(() => {
-    const ch = clamp(value.length + 1, minCh, maxCh)
-    return `${ch}ch`
-  }, [value, minCh, maxCh])
 
   const timerRef = useRef<number | null>(null)
   const lastSavedRef = useRef<string>(initialValue)
@@ -134,6 +122,7 @@ export const NameInput = ({
   ]
     .filter(Boolean)
     .join(' ')
+  const inputSize = Math.max(value.length + 1, placeholder.length, 1)
 
   return (
     <input
@@ -141,7 +130,8 @@ export const NameInput = ({
       value={value}
       onChange={e => setValue(e.target.value)}
       onBlur={() => setValue(v => v.trim() || placeholder)}
-      style={{ width, maxWidth: `${maxWidthPx}px`, ...style }}
+      size={inputSize}
+      style={{ maxWidth: `${maxWidthPx}px`, ...style }}
     />
   )
 }
