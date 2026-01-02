@@ -8,32 +8,51 @@ import styles from './ValidationPanel.module.css'
 const ValidationPanel = () => {
   const validation = useTaskEditorStore((s) => s.validation)
   const addNode = useTaskEditorStore((s) => s.addNode)
+  const selectNode = useTaskEditorStore((s) => s.selectNode)
 
   const missingInput = validation.errors.some((e) => e.id === 'missing_input')
   const missingOutput = validation.errors.some((e) => e.id === 'missing_output')
+  const hasErrors = validation.errors.length > 0
+  const hasWarnings = validation.warnings.length > 0
 
-  const renderErrors = (result: TaskValidationResult) => {
-    if (result.isValid) return null
+  const renderList = (items: TaskValidationResult['errors'], variant: 'error' | 'warning') => {
+    if (!items.length) return null
     return (
       <ul className={styles.list}>
-        {result.errors.map((err) => {
-          const ctaLabel = err.id === 'missing_input' ? '+ Add input' : '+ Add output'
-          const onClick =
-            err.id === 'missing_input'
-              ? () => addNode({ type: 'input' })
-              : () => addNode({ type: 'output' })
+        {items.map((item, idx) => {
+          const key = `${variant}-${item.id}-${item.nodeId ?? item.edgeId ?? idx}`
+          const ctaLabel = item.id === 'missing_input' ? '+ Add input' : '+ Add output'
+          const textClass = variant === 'error' ? styles.errorText : styles.warningText
+          const clickable = !!item.nodeId
+          const onFocus = clickable ? () => selectNode(item.nodeId!) : undefined
+          const isAddInput = item.id === 'missing_input'
+          const isAddOutput = item.id === 'missing_output'
 
           return (
-            <li key={err.id} className={styles.errorRow}>
-              <span className={styles.errorText}>{err.message}</span>
+            <li
+              key={key}
+              className={variant === 'error' ? styles.errorRow : styles.warningRow}
+            >
               <button
                 type='button'
-                className={styles.cta}
-                onClick={onClick}
-                aria-label={ctaLabel}
+                className={clickable ? styles.messageButton : styles.messageStatic}
+                onClick={onFocus}
+                disabled={!clickable}
+                title={clickable ? 'Select node' : undefined}
               >
-                {ctaLabel}
+                <span className={textClass}>{item.message}</span>
               </button>
+
+              {(isAddInput || isAddOutput) && (
+                <button
+                  type='button'
+                  className={styles.cta}
+                  onClick={isAddInput ? () => addNode({ type: 'input' }) : () => addNode({ type: 'output' })}
+                  aria-label={ctaLabel}
+                >
+                  {ctaLabel}
+                </button>
+              )}
             </li>
           )
         })}
@@ -41,26 +60,43 @@ const ValidationPanel = () => {
     )
   }
 
+  const helperParts = []
+  if (missingInput) helperParts.push('Start with an input node.')
+  if (missingOutput) helperParts.push('Finish with an output node.')
+
+  const statusLabel = hasErrors ? 'Needs setup' : hasWarnings ? 'Warnings' : 'Valid'
+  const statusClass = hasErrors ? styles.invalid : hasWarnings ? styles.warning : styles.valid
+
   return (
     <div className={styles.wrapper} aria-live='polite'>
       <Frosted className={styles.card}>
         <div className={styles.header}>
           <div className={styles.title}>Validation</div>
-          <div className={validation.isValid ? styles.valid : styles.invalid}>
-            {validation.isValid ? 'Valid' : 'Needs setup'}
+          <div className={statusClass}>
+            {statusLabel}
           </div>
         </div>
 
-        {validation.isValid ? (
-          <div className={styles.hint}>Task is ready to run.</div>
-        ) : (
+        {!hasErrors && !hasWarnings && <div className={styles.hint}>Task is ready to run.</div>}
+
+        {hasErrors && (
           <>
-            {renderErrors(validation)}
+            {renderList(validation.errors, 'error')}
             <div className={styles.helper}>
-              {missingInput && <span>Start with an input node.</span>}
-              {missingInput && missingOutput && <span className={styles.bullet}>•</span>}
-              {missingOutput && <span>Finish with an output node.</span>}
+              <span>Fix validation errors to run this task.</span>
+              {helperParts.map((text, i) => (
+                <span key={`${text}-${i}`} className={styles.helperDetail}>
+                  {text}
+                </span>
+              ))}
             </div>
+          </>
+        )}
+
+        {!hasErrors && hasWarnings && (
+          <>
+            <div className={styles.hint}>Warnings will not block running this task.</div>
+            {renderList(validation.warnings, 'warning')}
           </>
         )}
       </Frosted>

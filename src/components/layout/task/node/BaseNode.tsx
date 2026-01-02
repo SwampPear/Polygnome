@@ -30,7 +30,17 @@ export const getPrompt = (node: Node) => {
   return typeof v === 'string' ? v : ''
 }
 
-const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }) => {
+const BaseNode = ({
+  node,
+  children,
+  showStripe = true,
+  hasError = false
+}: {
+  node: Node
+  children?: React.ReactNode
+  showStripe?: boolean
+  hasError?: boolean
+}) => {
   const { editNode, selectNode, startConnect, cancelConnect } = useTaskEditorActions()
   const layout = useNodeLayout(node)
   const title = getTitle(node)
@@ -107,6 +117,13 @@ const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }
     setEditingTitle(true)
   }
 
+  const nodeClassName = [
+    interactions.isSelected ? styles.nodeSelected : '',
+    hasError ? styles.nodeInvalid : ''
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined
+
   return (
     <>
       <g transform={layout.transform}>
@@ -116,7 +133,7 @@ const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }
           onPointerUp={interactions.handlers.onPointerUp}
           onPointerCancel={interactions.handlers.onPointerCancel}
           onContextMenu={interactions.handlers.onContextMenu}
-          className={interactions.isSelected ? styles.nodeSelected : undefined}
+          className={nodeClassName}
           style={{ cursor: interactions.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}
         >
           <rect
@@ -128,7 +145,7 @@ const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }
             className={styles.processBG}
           />
 
-          <path d={layout.stripePath} fill='rgb(68, 68, 68)' />
+          {showStripe && <path d={layout.stripePath} fill='rgb(68, 68, 68)' />}
 
           {interactions.isSelected && (
             <rect
@@ -138,6 +155,18 @@ const BaseNode = ({ node, children }: { node: Node; children?: React.ReactNode }
               ry={RADIUS}
               fill='transparent'
               className={styles.nodeSelectionOutline}
+              pointerEvents='none'
+            />
+          )}
+
+          {hasError && (
+            <rect
+              width={layout.wPx}
+              height={layout.hPx}
+              rx={RADIUS}
+              ry={RADIUS}
+              fill='transparent'
+              className={styles.nodeErrorOutline}
               pointerEvents='none'
             />
           )}

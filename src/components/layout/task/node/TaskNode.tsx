@@ -1,11 +1,12 @@
 'use client'
 
+import { useTaskEditorStore } from '@/store/taskEditor.store'
 import { Node } from '@/lib/task/types'
 import BaseNode, { PAD, RULE, getPrompt } from './BaseNode'
 
-const InputNode = ({ node }: { node: Node }) => {
+const InputNode = ({ node, hasError }: { node: Node; hasError?: boolean }) => {
   return (
-    <BaseNode node={node}>
+    <BaseNode node={node} hasError={hasError}>
       <foreignObject
         x={PAD + 10}
         y={PAD + 10}
@@ -33,11 +34,11 @@ const InputNode = ({ node }: { node: Node }) => {
   )
 }
 
-const PromptNode = ({ node }: { node: Node }) => {
+const PromptNode = ({ node, hasError }: { node: Node; hasError?: boolean }) => {
   const prompt = getPrompt(node)
   const text = prompt ? prompt : 'No prompt'
   return (
-    <BaseNode node={node}>
+    <BaseNode node={node} showStripe={false} hasError={hasError}>
       <foreignObject
         x={PAD + 10}
         y={PAD + 10}
@@ -65,9 +66,9 @@ const PromptNode = ({ node }: { node: Node }) => {
   )
 }
 
-const OutputNode = ({ node }: { node: Node }) => {
+const OutputNode = ({ node, hasError }: { node: Node; hasError?: boolean }) => {
   return (
-    <BaseNode node={node}>
+    <BaseNode node={node} hasError={hasError}>
       <foreignObject
         x={PAD + 10}
         y={PAD + 10}
@@ -96,13 +97,17 @@ const OutputNode = ({ node }: { node: Node }) => {
 }
 
 const TaskNode = ({ node }: { node: Node }) => {
+  const hasError = useTaskEditorStore((s) =>
+    s.validation.errors.some((e) => e.nodeId === node.id)
+  )
+
   switch (node.type) {
     case 'input':
-      return <InputNode node={node} />
+      return <InputNode node={node} hasError={hasError} />
     case 'prompt':
-      return <PromptNode node={node} />
+      return <PromptNode node={node} hasError={hasError} />
     case 'output':
-      return <OutputNode node={node} />
+      return <OutputNode node={node} hasError={hasError} />
     default:
       return null
   }

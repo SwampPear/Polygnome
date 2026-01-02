@@ -146,7 +146,7 @@ export const TaskSelectionBubble = ({
               className={styles.runButton}
               onClick={onRunTask}
               disabled={runDisabled || runPending}
-              title={runDisabled ? (runError || 'Task needs at least one input and one output node') : undefined}
+              title={runDisabled ? (runError || 'Fix validation errors to run this task') : undefined}
             >
               {buttonLabel}
             </button>

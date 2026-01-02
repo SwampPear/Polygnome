@@ -158,8 +158,10 @@ const RunCard = ({
 
   const disabled = action !== 'idle'
   const hasExistingRun = !!latestRunId
-  const invalidTask = taskStatus !== 'loading' && validation && !validation.isValid
-  const validationErrorText = invalidTask ? validation.errors.map((e) => e.message).join(' · ') : ''
+  const invalidTask = taskStatus !== 'loading' && validation && validation.errors.length > 0
+  const validationErrorText = invalidTask
+    ? validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this task.'
+    : ''
   const startEnabled = !!taskId && !!threadId && !disabled && !hasExistingRun && !invalidTask
   const cardLocked = hasExistingRun
   const pauseEnabled = run?.status === 'running' && !disabled
@@ -274,7 +276,7 @@ const RunCard = ({
 
       {invalidTask && (
         <div className={styles.hint}>
-          {validationErrorText || 'Task needs at least one input and one output node.'}
+          {validationErrorText || 'Fix validation errors to run this task.'}
         </div>
       )}
 
@@ -285,7 +287,7 @@ const RunCard = ({
             type='button'
             onClick={handleStart}
             disabled={!startEnabled}
-            title={invalidTask ? validationErrorText || 'Task needs at least one input and one output node' : undefined}
+            title={invalidTask ? validationErrorText || 'Fix validation errors to run this task' : undefined}
           >
             {action === 'starting' ? 'Starting…' : 'Run'}
           </button>

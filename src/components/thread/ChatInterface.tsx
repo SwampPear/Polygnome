@@ -112,31 +112,6 @@ const ChatInterface = () => {
     return map
   }, [events, parseRunPayload, runs])
 
-  const taskValidationById = useMemo(() => {
-    const map: Record<string, TaskValidationResult> = {}
-    Object.entries(taskDetails).forEach(([taskId, detail]) => {
-      map[taskId] = validateTask(detail?.nodes ?? [], detail?.edges ?? [])
-    })
-    return map
-  }, [taskDetails])
-
-  const validationMessage = useCallback((validation?: TaskValidationResult) => {
-    if (!validation || validation.isValid) return ''
-    return validation.errors.map((e) => e.message).join(' · ')
-  }, [])
-
-  const {
-    pendingAssistant,
-    setPendingAssistant,
-    beginPendingAssistant,
-    streamAssistant,
-    stopLLMStream
-  } = useAssistantStream({
-    threadId,
-    onAssistantCreated: addEvent,
-    scrollToBottom
-  })
-
   const {
     taskQuery,
     setTaskQuery,
@@ -154,6 +129,31 @@ const ChatInterface = () => {
   } = useTaskEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
   useAutoTitle({ threadId, events: threadMessages })
 
+  const taskValidationById = useMemo(() => {
+    const map: Record<string, TaskValidationResult> = {}
+    Object.entries(taskDetails).forEach(([taskId, detail]) => {
+      map[taskId] = validateTask(detail?.nodes ?? [], detail?.edges ?? [])
+    })
+    return map
+  }, [taskDetails])
+
+  const validationMessage = useCallback((validation?: TaskValidationResult) => {
+    if (!validation || validation.errors.length === 0) return ''
+    return validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this task'
+  }, [])
+
+  const {
+    pendingAssistant,
+    setPendingAssistant,
+    beginPendingAssistant,
+    streamAssistant,
+    stopLLMStream
+  } = useAssistantStream({
+    threadId,
+    onAssistantCreated: addEvent,
+    scrollToBottom
+  })
+
   const beginTaskRun = useCallback(
     async ({ taskId, taskTitle, sourceEventId }: { taskId: string; taskTitle: string; sourceEventId?: string }) => {
       if (!threadId || !taskId) return
@@ -162,8 +162,8 @@ const ChatInterface = () => {
 
       const detail = taskDetails[taskId]
       const validation = taskValidationById[taskId]
-      if (detail?.status === 'idle' && validation && !validation.isValid) {
-        const message = validationMessage(validation) || 'Task needs at least one input and one output node'
+      if (detail?.status === 'idle' && validation && validation.errors.length > 0) {
+        const message = validationMessage(validation) || 'Fix validation errors to run this task'
         setRunErrors(prev => ({ ...prev, [key]: message }))
         return
       }
@@ -333,8 +333,8 @@ const ChatInterface = () => {
               const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
               const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
               const runDisabledReason =
-                detail?.status === 'idle' && validation && !validation.isValid
-                  ? validationMessage(validation)
+                detail?.status === 'idle' && validation && validation.errors.length > 0
+                  ? validationMessage(validation) || 'Fix validation errors to run this task'
                   : ''
               return (
                 <TaskRunMessage
@@ -366,8 +366,8 @@ const ChatInterface = () => {
                 const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
                 const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
                 const validationError =
-                  detail?.status === 'idle' && validation && !validation.isValid
-                    ? validationMessage(validation)
+                  detail?.status === 'idle' && validation && validation.errors.length > 0
+                    ? validationMessage(validation) || 'Fix validation errors to run this task'
                     : ''
                 const selectionKey = payload.taskId ? `${payload.taskId}:${e.id}` : e.id
                 const selectionRun = selectionRunState[e.id]

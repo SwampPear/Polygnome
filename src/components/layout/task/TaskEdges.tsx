@@ -32,8 +32,12 @@ const TaskEdges = () => {
   const nodes = useTaskEditorStore((s) => s.nodes)
   const edges = useTaskEditorStore((s) => s.edges)
   const connecting = useTaskEditorStore((s) => s.connecting)
+  const validation = useTaskEditorStore((s) => s.validation)
 
   const nodeById = new Map<string, Node>(nodes.map((n) => [n.id, n]))
+  const errorEdgeIds = new Set(
+    validation.errors.filter((e) => e.edgeId).map((e) => e.edgeId as string)
+  )
 
   const resolved = edges
     .map((e) => {
@@ -59,14 +63,15 @@ const TaskEdges = () => {
         const start = anchorFor(a, e.from.port)
         const end = anchorFor(b, e.to.port)
         const d = edgePath(start, end)
+        const hasError = errorEdgeIds.has(e.id)
 
         return (
           <path
             key={e.id}
             d={d}
             fill='none'
-            stroke='rgba(255,255,255,.20)'
-            strokeWidth={2}
+            stroke={hasError ? 'rgba(255,118,118,.85)' : 'rgba(255,255,255,.20)'}
+            strokeWidth={hasError ? 2.5 : 2}
             strokeLinecap='round'
             pointerEvents='none'
           />
