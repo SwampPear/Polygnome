@@ -2,7 +2,7 @@
   width: 100%;
   background: rgba(18, 17, 17, 0.9);
   border: 1px solid rgba(240, 238, 233, 0.08);
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   padding: 14px 16px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   display: flex;
@@ -35,7 +35,7 @@
 
 .status {
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: max(var(--border-radius), 999px);
   font-size: 0.85rem;
   font-weight: 600;
   border: 1px solid rgba(240, 238, 233, 0.16);
@@ -80,7 +80,7 @@
 .metaItem {
   background: rgba(55, 58, 54, 0.35);
   border: 1px solid rgba(240, 238, 233, 0.08);
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   padding: 10px 12px;
 }
 
@@ -104,7 +104,7 @@
 .ghost,
 .danger {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   border: 1px solid rgba(240, 238, 233, 0.12);
   background: rgba(55, 58, 54, 0.35);
   color: var(--clouddancer-white);
@@ -142,7 +142,7 @@
   align-items: center;
   padding: 10px 12px;
   border: 1px solid rgba(240, 238, 233, 0.08);
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   background: rgba(28, 28, 28, 0.75);
 }
 
@@ -151,7 +151,7 @@
   width: 28px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: max(var(--border-radius), 50%);
   background: rgba(240, 238, 233, 0.08);
   font-weight: 700;
 }
@@ -175,7 +175,7 @@
 
 .nodeStatus {
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: max(var(--border-radius), 999px);
   font-size: 0.8rem;
   font-weight: 700;
   border: 1px solid rgba(240, 238, 233, 0.12);

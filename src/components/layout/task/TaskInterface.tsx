@@ -3,7 +3,7 @@
 import { apiFetch } from '@/lib/api/api'
 import { validateTask } from '@/lib/task/validate'
 import { useTaskEditorStore } from '@/store/taskEditor.store'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PropertiesPanel from './PropertiesPanel'
 import TaskEdges from './TaskEdges'
@@ -42,6 +42,7 @@ type AnyTaskResponse =
 
 const TaskInterface = () => {
   const params = useParams<{ slug: string }>()
+  const searchParams = useSearchParams()
   const taskId = useMemo(() => params?.slug ?? '', [params])
 
   const nodes = useTaskEditorStore((s) => s.nodes)
@@ -50,6 +51,7 @@ const TaskInterface = () => {
   const viewport = useTaskEditorStore((s) => s.viewport)
   const setViewport = useTaskEditorStore((s) => s.setViewport)
   const clearSelection = useTaskEditorStore((s) => s.clearSelection)
+  const selectNode = useTaskEditorStore((s) => s.selectNode)
 
   // --- autosave helpers (from your store changes) ---
   const bindTask = useTaskEditorStore((s) => (s as any).bindTask as ((id: string) => void) | undefined)
@@ -58,6 +60,7 @@ const TaskInterface = () => {
 
   const saveTickRef = useRef(0)
   const loadedOnceRef = useRef(false)
+  const focusedNodeRef = useRef<string | null>(null)
 
   // ✅ NEW: load task graph into Zustand on mount
   useEffect(() => {
@@ -150,6 +153,18 @@ const TaskInterface = () => {
     // IMPORTANT: do not depend on nodes/edges or the interval will restart constantly
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId])
+
+  // Focus a node from query params once nodes are loaded.
+  useEffect(() => {
+    const focusNode = searchParams.get('focusNode')
+    if (!focusNode) return
+    if (!nodes || nodes.length === 0) return
+    if (focusedNodeRef.current === focusNode) return
+    const exists = nodes.some((n) => n.id === focusNode)
+    if (!exists) return
+    focusedNodeRef.current = focusNode
+    selectNode?.(focusNode)
+  }, [searchParams, nodes, selectNode])
 
   // --- connecting support ---
   const connecting = useTaskEditorStore((s) => s.connecting)

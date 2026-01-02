@@ -10,7 +10,7 @@ import { validateTask, type TaskValidationResult } from '@/lib/task/validate'
 import { Thread } from '@/lib/thread/types'
 import { useRunStore } from '@/store/run.store'
 import { useThreadStore } from '@/store/thread.store'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Chatbar from './chatbar/Chatbar'
 import styles from './ChatInterface.module.css'
@@ -30,6 +30,7 @@ const ChatInterface = () => {
   // thread id slug
   const params = useParams<{ slug: string }>()
   const threadId = useMemo(() => params?.slug ?? '', [params])
+  const router = useRouter()
 
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -39,6 +40,7 @@ const ChatInterface = () => {
   const upsertThread = useThreadStore(s => s.upsertThread)
   const [pendingRuns, setPendingRuns] = useState<Record<string, boolean>>({})
   const [runErrors, setRunErrors] = useState<Record<string, string>>({})
+  const [taskPreflight, setTaskPreflight] = useState<Record<string, TaskValidationResult | null>>({})
 
   // for auto-scroll to bottom of chat
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -160,16 +162,30 @@ const ChatInterface = () => {
       const key = `${taskId}:${sourceEventId ?? 'na'}`
       if (pendingRuns[key]) return
 
-      const detail = taskDetails[taskId]
-      const validation = taskValidationById[taskId]
-      if (detail?.status === 'idle' && validation && validation.errors.length > 0) {
+      const fetchDetail = async () => {
+        let detail = taskDetails[taskId]
+        if (!detail || detail.status === 'loading') {
+          const res = await loadTaskDetail(taskId)
+          if (res) detail = { nodes: res.nodes, edges: res.edges, status: res.status }
+        }
+        return detail
+      }
+
+      const detail = await fetchDetail()
+      const nodes = detail?.nodes ?? []
+      const edges = detail?.edges ?? []
+      const validation = validateTask(nodes, edges)
+
+      setTaskPreflight(prev => ({ ...prev, [taskId]: validation.errors.length > 0 ? validation : null }))
+
+      if (validation.errors.length > 0) {
         const message = validationMessage(validation) || 'Fix validation errors to run this task'
         setRunErrors(prev => ({ ...prev, [key]: message }))
         return
       }
+      setRunErrors(prev => ({ ...prev, [key]: '' }))
 
       setPendingRuns(prev => ({ ...prev, [key]: true }))
-      setRunErrors(prev => ({ ...prev, [key]: '' }))
       try {
         const res = await startRun(taskId, threadId)
         upsertRun(res.run, res.nodeRuns)
@@ -202,9 +218,10 @@ const ChatInterface = () => {
         setRunErrors(prev => ({ ...prev, [key]: err?.message ?? 'Failed to start run' }))
       } finally {
         setPendingRuns(prev => ({ ...prev, [key]: false }))
+        setTaskPreflight(prev => ({ ...prev, [taskId]: null }))
       }
     },
-    [threadId, pendingRuns, taskDetails, addEvent, scrollToBottom, upsertRun, taskValidationById, validationMessage]
+    [threadId, pendingRuns, taskDetails, addEvent, scrollToBottom, upsertRun, validationMessage, loadTaskDetail]
   )
 
   // load thread events for current thread
@@ -369,10 +386,11 @@ const ChatInterface = () => {
                   detail?.status === 'idle' && validation && validation.errors.length > 0
                     ? validationMessage(validation) || 'Fix validation errors to run this task'
                     : ''
+                const preflightResult = payload?.taskId ? taskPreflight[payload.taskId] : null
                 const selectionKey = payload.taskId ? `${payload.taskId}:${e.id}` : e.id
                 const selectionRun = selectionRunState[e.id]
                 const pending = pendingRuns[selectionKey]
-                const error = validationError || runErrors[selectionKey]
+                const error = runErrors[selectionKey]
                 const runLabel = selectionRun?.status
                   ? FINAL_RUN_STATUSES.includes(selectionRun.status ?? 'queued')
                     ? 'Already ran'
@@ -397,10 +415,22 @@ const ChatInterface = () => {
                             })
                         : undefined
                     }
-                    runDisabled={!!selectionRun?.status || !!validationError}
+                    runDisabled={!!selectionRun?.status}
                     runLabel={runLabel}
                     runPending={pending}
                     runError={error}
+                    validationResult={preflightResult}
+                    onOpenTask={
+                      payload.taskId
+                        ? () => router.push(`/task/${payload.taskId}`)
+                        : undefined
+                    }
+                    onFocusNode={
+                      payload.taskId
+                        ? (nodeId) =>
+                            router.push(`/task/${payload.taskId}?focusNode=${encodeURIComponent(nodeId)}`)
+                        : undefined
+                    }
                   />
                 )
               }

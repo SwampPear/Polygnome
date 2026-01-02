@@ -24,7 +24,7 @@
 .toggle {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   color: #d1d5db;
   padding: 6px 10px;
   cursor: pointer;
@@ -33,7 +33,7 @@
 .pre {
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   padding: 10px;
   font-size: 0.9rem;
   color: #e5e7eb;
@@ -55,13 +55,13 @@
   font-family: monospace;
   background: rgba(255, 255, 255, 0.03);
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   color: #d1d5db;
 }
 
 .errorBlock {
   border: 1px solid rgba(255, 139, 128, 0.35);
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   padding: 10px;
 }
 
@@ -73,7 +73,7 @@
 
 .fileChip {
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }

@@ -3,7 +3,7 @@
 }
 
 .inner {
-  border-radius: 16px;
+  border-radius: calc(var(--border-radius) * 2);
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 14px 16px;
   display: flex;
@@ -29,7 +29,7 @@
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: max(var(--border-radius), 999px);
   font-weight: 700;
   font-size: 0.9rem;
   background: rgba(255, 255, 255, 0.06);
@@ -91,7 +91,7 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.03);
   color: #d1d5db;
@@ -131,7 +131,7 @@
 
 .expanded {
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: calc(var(--border-radius) * 1.5);
   padding: 12px;
   background: rgba(10, 10, 10, 0.4);
   max-height: 420px;
@@ -152,7 +152,7 @@
 
 .liveBadge {
   padding: 4px 8px;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   background: rgba(142, 243, 188, 0.1);
   color: #8ef3bc;
   border: 1px solid rgba(142, 243, 188, 0.35);
@@ -164,7 +164,7 @@
   bottom: 12px;
   right: 12px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: calc(var(--border-radius) * 1.5);
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(0, 0, 0, 0.35);
   color: #f3f4f6;
@@ -180,7 +180,7 @@
 .primary,
 .ghost {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #f3f4f6;

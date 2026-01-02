@@ -25,13 +25,14 @@ type TaskNodeSummary = {
   id: string
   type: string
   title: string
-}
+  data?: any
+} & Record<string, any>
 
 type TaskEdgeSummary = {
   id?: string
   from?: { nodeId?: string; port?: string }
   to?: { nodeId?: string; port?: string }
-}
+} & Record<string, any>
 
 export type TaskSelectionPayload = {
   kind: 'task-selection'
@@ -130,16 +131,17 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
 
     if (!Array.isArray(nodes)) return []
 
-    return nodes.map((n: any, idx: number) => ({
-      id: typeof n?.id === 'string' && n.id.trim() ? n.id : `node_${idx}`,
-      type: typeof n?.type === 'string' && n.type.trim() ? n.type : 'node',
-      title:
+    return nodes.map((n: any, idx: number) => {
+      const id = typeof n?.id === 'string' && n.id.trim() ? n.id : `node_${idx}`
+      const type = typeof n?.type === 'string' && n.type.trim() ? n.type : 'node'
+      const title =
         typeof n?.title === 'string' && n.title.trim()
           ? n.title
           : typeof n?.data?.title === 'string' && n.data.title.trim()
             ? n.data.title
             : ''
-    }))
+      return { ...n, id, type, title }
+    })
   }, [])
 
   const normalizeTaskEdges = useCallback((raw: any): TaskEdgeSummary[] => {
@@ -167,13 +169,13 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
     if (!Array.isArray(edges)) return []
 
     return edges
-      .map((e: any) => (e && typeof e === 'object' ? e : null))
+      .map((e: any) => (e && typeof e === 'object' ? { ...e } : null))
       .filter((e): e is TaskEdgeSummary => !!e)
   }, [])
 
   const loadTaskDetail = useCallback(
     async (taskId: string) => {
-      if (!taskId) return
+      if (!taskId) return null
 
       setTaskDetails(prev => ({
         ...prev,
@@ -184,20 +186,19 @@ export const useTaskEvents = ({ threadId, displayEvents, onAddEvent, scrollToBot
         const res = await apiFetch<TaskDetailResponse>(`/task/${taskId}`, { method: 'GET' })
         const nodes = (res as any)?.task?.nodes ?? (res as any)?.nodes ?? []
         const edges = (res as any)?.task?.edges ?? (res as any)?.edges ?? []
-        console.log(JSON.stringify(nodes))
         const mapped = normalizeTaskNodes(nodes)
         const mappedEdges = normalizeTaskEdges(edges)
         setTaskDetails(prev => ({
           ...prev,
           [taskId]: { nodes: mapped, edges: mappedEdges, status: 'idle' }
         }))
-        
+        return { nodes: mapped, edges: mappedEdges, status: 'idle' as const }
       } catch {
-        console.log('err')
         setTaskDetails(prev => ({
           ...prev,
           [taskId]: { nodes: [], edges: [], status: 'error' }
         }))
+        return { nodes: [], edges: [], status: 'error' as const }
       }
     },
     [normalizeTaskNodes, normalizeTaskEdges]

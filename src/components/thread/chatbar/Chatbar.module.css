@@ -1,7 +1,7 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
+  border-radius: var(--border-radius);
 }
 
 .inner {
@@ -53,7 +53,7 @@
 .sendButtonActive,
 .button {
   border: none;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   display: flex;
   align-items: center;
   justify-content: center;

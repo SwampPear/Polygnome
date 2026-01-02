@@ -18,7 +18,7 @@
 .dividerOpen {
   background: linear-gradient(90deg, #D47A5A 0%, #EB9770 100%);
   height: var(--divider-h);
-  border-radius: calc(var(--divider-h) / 2);
+  border-radius: calc((var(--divider-h) / 2) + (0 * var(--border-radius)));
   margin: 12px 6px;
   width: calc(var(--menu-width-collapsed) - 16px);
   transition: width var(--anim-fast);

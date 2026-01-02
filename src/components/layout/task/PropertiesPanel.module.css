@@ -80,7 +80,7 @@
   min-height: 140px;
 
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
 
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
@@ -97,7 +97,7 @@
 .input {
   width: 100%;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
   color: rgba(255, 255, 255, 0.92);

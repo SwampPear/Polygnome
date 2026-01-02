@@ -14,7 +14,7 @@
   background: var(--clay-orange);
   color: var(--clouddancer-white);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--border-radius);
   font-family: 'Poppins';
   font-size: 0.85rem;
   font-weight: 500;

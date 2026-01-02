@@ -2,7 +2,7 @@
 .wrapperOverlay {
   display: flex;
   flex-direction: column;
-  border-radius: var(--menu-radius);
+  border-radius: calc(var(--border-radius) * 0.75);
   position: absolute;
   top: var(--menu-offset);
   left: var(--menu-offset);

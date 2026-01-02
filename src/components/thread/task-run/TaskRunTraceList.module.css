@@ -6,7 +6,7 @@
 
 .row {
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: calc(var(--border-radius) * 1.5);
   background: rgba(18, 18, 18, 0.7);
   overflow: hidden;
 }
@@ -33,7 +33,7 @@
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   background: rgba(255, 255, 255, 0.06);
   font-weight: 700;
 }
@@ -68,7 +68,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: max(var(--border-radius), 999px);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-weight: 600;
@@ -78,7 +78,7 @@
 .statusDot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: max(var(--border-radius), 50%);
   background: currentColor;
 }
 
@@ -92,7 +92,7 @@
 .chevron {
   width: 18px;
   height: 18px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(255, 255, 255, 0.12);
   position: relative;
   transition: transform 0.12s ease-in-out;

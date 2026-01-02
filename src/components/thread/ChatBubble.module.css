@@ -10,7 +10,7 @@
 }
 
 .content {
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   line-height: 1.35;
   white-space: pre-wrap;
   width: fit-content;
@@ -72,7 +72,7 @@
 
 .taskSearchInput {
   width: 100%;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(240, 238, 233, 0.12);
   background: rgba(18, 17, 17, 0.8);
   color: var(--clouddancer-white);
@@ -102,7 +102,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(240, 238, 233, 0.08);
   background: rgba(55, 58, 54, 0.35);
   color: inherit;
@@ -135,7 +135,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(240, 238, 233, 0.08);
   background: rgba(55, 58, 54, 0.35);
   width: auto;
@@ -155,7 +155,7 @@
   color: var(--cool-gray);
   background: none;
   border: none;
-  border-radius: 0;
+  border-radius: calc(var(--border-radius) * 0);
   padding: 0 2px;
 }
 
@@ -181,7 +181,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: calc(var(--border-radius) * 0.75);
   border: 1px solid rgba(240, 238, 233, 0.08);
   background: rgba(55, 58, 54, 0.35);
 }
@@ -191,7 +191,7 @@
   width: 28px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: max(var(--border-radius), 50%);
   background: rgba(240, 238, 233, 0.08);
   color: var(--clouddancer-white);
   font-weight: 600;
@@ -232,7 +232,7 @@
 
 .runButton {
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: calc(var(--border-radius) * 1.25);
   border: 1px solid rgba(240, 238, 233, 0.12);
   background: linear-gradient(90deg, rgba(120, 182, 255, 0.28), rgba(118, 253, 196, 0.28));
   color: var(--clouddancer-white);

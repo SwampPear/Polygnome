@@ -7,9 +7,10 @@
   margin: var(--btn-offset);
   height: calc(var(--menu-width-collapsed) - 14px);
   border: var(--btn-border) solid transparent;
-  border-radius: var(--btn-radius);
+  border-radius: var(--border-radius);
   background: transparent;
   color: var(--cool-gray);
+  box-sizing: border-box;
 }
 
 .button:hover,
@@ -18,13 +19,17 @@
 }
 
 .button {
-  width: calc(var(--menu-width-collapsed) - (var(--menu-padding) * 4))
+  width: calc(var(--menu-width-collapsed) - (var(--menu-padding) * 4));
+  max-width: calc(var(--menu-width-collapsed) - (var(--menu-padding) * 4));
 }
 
 .buttonExpanded {
   justify-content: left;
   padding: 0 10px;
-  width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4))
+  width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4));
+  max-width: calc(var(--menu-width-expanded) - (var(--menu-padding) * 4));
+  min-width: 0;
+  overflow: hidden;
 }
 
 .icon {
@@ -43,10 +48,20 @@
   font-family: var(--font-poppins);
   font-size: 0.85rem;
   font-weight: 500;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: fit-content;
+  text-align: left;
 }
 
 .cmd {
   display: none;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .buttonExpanded:hover > .cmd {

@@ -25,7 +25,6 @@ export const ExpandingLink = (props: {
       <Link className={`${styles.buttonExpanded} ${props.className ?? ''}`} href={props.href as string}>
         {props.children}
         <span className={styles.text}>{props.text}</span>
-        <div style={{ flex: 1 }} />
         <span className={styles.cmd}>{props.cmd ? `⌘${props.cmd}` : ''}</span>
       </Link>
     )
@@ -53,7 +52,6 @@ export const ExpandingButton = (props: {
       <button className={`${styles.buttonExpanded} ${props.className ?? ''}`} onClick={props.onClick}>
         {props.children}
         <span className={styles.text}>{props.text}</span>
-        <div style={{ flex: 1 }} />
         <span className={styles.cmd}>{props.cmd ? `⌘${props.cmd}` : ''}</span>
       </button>
     )

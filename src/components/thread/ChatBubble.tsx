@@ -3,7 +3,9 @@
 import { XIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
+import { TaskValidationResult } from '@/lib/task/validate'
 import { useEffect, useRef } from 'react'
+import TaskRunValidationSummary from './task-run/TaskRunValidationSummary'
 import styles from './ChatBubble.module.css'
 
 type TaskOption = {
@@ -30,6 +32,9 @@ type TaskSelectionBubbleProps = {
   runDisabled?: boolean
   runPending?: boolean
   runError?: string | null
+  validationResult?: TaskValidationResult | null
+  onOpenTask?: () => void
+  onFocusNode?: (nodeId: string) => void
 }
 
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
@@ -118,7 +123,10 @@ export const TaskSelectionBubble = ({
   runLabel,
   runDisabled,
   runPending,
-  runError
+  runError,
+  validationResult,
+  onOpenTask,
+  onFocusNode
 }: TaskSelectionBubbleProps) => {
   const ensuredRef = useRef<string | null>(null)
   useEffect(() => {
@@ -151,6 +159,13 @@ export const TaskSelectionBubble = ({
               {buttonLabel}
             </button>
             {runError && <div className={styles.runError}>{runError}</div>}
+            {validationResult && validationResult.errors.length > 0 && (
+              <TaskRunValidationSummary
+                result={validationResult}
+                onOpenTask={onOpenTask}
+                onFocusNode={onFocusNode}
+              />
+            )}
           </div>
         )}
       </div>

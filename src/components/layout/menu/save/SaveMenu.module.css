@@ -5,7 +5,7 @@
   align-items: center;
   font-size: 16px;
   font-weight: 600;
-  border-radius: 4px;
+  border-radius: var(--border-radius);
   left: calc(var(--menu-width-collapsed) + (var(--menu-offset) * 2));
   top: calc(var(--menu-offset));
   text-overflow: ellipsis;

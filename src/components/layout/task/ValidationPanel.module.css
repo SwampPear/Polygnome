@@ -4,12 +4,12 @@
   bottom: 16px;
   width: 280px;
   max-width: 320px;
-  z-index: 996;
+  z-index: 989;
   pointer-events: auto;
 }
 
 .card {
-  border-radius: 12px;
+  border-radius: var(--border-radius);
   padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(16, 16, 16, 0.9);
@@ -36,7 +36,7 @@
 .invalid,
 .warning {
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: max(var(--border-radius), 999px);
   font-size: 12px;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -115,7 +115,7 @@
 .cta {
   background: none;
   border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 6px;
+  border-radius: var(--border-radius);
   color: rgba(255, 255, 255, 0.9);
   padding: 6px 8px;
   cursor: pointer;
