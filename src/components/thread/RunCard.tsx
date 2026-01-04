@@ -154,7 +154,7 @@ const RunCard = ({
     return failed?.errorText ?? null
   }, [nodeRuns])
 
-  const validation = useMemo(() => validateTask(nodes ?? [], []), [nodes])
+  const validation = useMemo(() => validateTask(nodes as any ?? [], []), [nodes])
 
   const disabled = action !== 'idle'
   const hasExistingRun = !!latestRunId

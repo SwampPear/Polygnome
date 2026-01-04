@@ -5,8 +5,8 @@ import Frosted from '@/components/ui/frosted/Frosted'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { TaskValidationResult } from '@/lib/task/validate'
 import { useEffect, useRef } from 'react'
-import TaskRunValidationSummary from './task-run/TaskRunValidationSummary'
 import styles from './ChatBubble.module.css'
+import TaskRunValidationSummary from './task-run/TaskRunValidationSummary'
 
 type TaskOption = {
   id: string

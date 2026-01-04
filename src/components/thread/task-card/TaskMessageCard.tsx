@@ -1,9 +1,9 @@
 'use client'
 
 import { DownChevronIcon, TaskIcon } from '@/components/icon/Icon'
-import Frosted from '@/components/ui/frosted/Frosted'
 import TaskRunTraceList, { TraceNode } from '@/components/thread/task-run/TaskRunTraceList'
 import TaskRunValidationSummary from '@/components/thread/task-run/TaskRunValidationSummary'
+import Frosted from '@/components/ui/frosted/Frosted'
 import { ThreadEvent } from '@/lib/chat/types'
 import { cancelRun, getRun, subscribeRunEvents } from '@/lib/task/runApi'
 import { RunEvent, TaskRunStatus } from '@/lib/task/runTypes'
