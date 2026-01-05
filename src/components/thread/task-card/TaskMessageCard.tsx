@@ -22,8 +22,6 @@ type TaskMessageCardProps = {
   nodeCount?: number
   taskUpdatedAt?: string
   runs: TaskRunMeta[]
-  expandedRunId?: string | null
-  onExpandRun?: (runId: string | null) => void
   onRunTask?: () => void
   runPending?: boolean
   runDisabled?: boolean
@@ -39,10 +37,6 @@ type TaskRunEntryProps = {
   run: TaskRunMeta
   taskId?: string
   nodes?: any[]
-  isLatest: boolean
-  expanded: boolean
-  onExpand: (runId: string) => void
-  onCollapse: () => void
   onOpenTask?: () => void
 }
 
@@ -106,13 +100,28 @@ const statusLabel = (status?: TaskRunStatus) => {
   }
 }
 
+const isIONode = (node: any) => {
+  const type = typeof node?.type === 'string' ? node.type.toLowerCase() : ''
+  const title = typeof node?.title === 'string' ? node.title.toLowerCase() : ''
+  const id = typeof node?.id === 'string' ? node.id.toLowerCase() : ''
+  const label = [type, title, id].join(' ')
+  return type === 'input' || type === 'output' || label.startsWith('input') || label.startsWith('output')
+}
+
+const isIORunNode = (node: any) => {
+  const id = typeof node?.nodeId === 'string' ? node.nodeId.toLowerCase() : ''
+  return id.startsWith('input') || id.startsWith('output')
+}
+
 const buildTraceNodes = (nodes: any[] | undefined, nodeRuns: any[], runStatus: TaskRunStatus): TraceNode[] => {
   const nodeById: Record<string, any> = {}
   nodeRuns.forEach(n => {
     nodeById[n.nodeId] = n
   })
 
-  const base = nodes && nodes.length > 0 ? nodes : nodeRuns.map(n => ({ id: n.nodeId, title: n.nodeId, type: 'node' }))
+  const filteredNodes = nodes?.filter(n => !isIONode(n)) ?? []
+  const baseRuns = nodeRuns.filter(n => !isIORunNode(n))
+  const base = filteredNodes.length > 0 ? filteredNodes : baseRuns.map(n => ({ id: n.nodeId, title: n.nodeId, type: 'node' }))
   return base.map((n: any, idx: number) => {
     const runNode = n.id ? nodeById[n.id] : undefined
     const status = (() => {
@@ -155,10 +164,6 @@ const TaskRunEntry = ({
   run,
   taskId,
   nodes,
-  isLatest,
-  expanded,
-  onExpand,
-  onCollapse,
   onOpenTask
 }: TaskRunEntryProps) => {
   const runRecord = useRunStore(s => (run.runId ? s.runs[run.runId] : undefined))
@@ -168,8 +173,6 @@ const TaskRunEntry = ({
   const [error, setError] = useState<string | null>(null)
   const hydratingRef = useRef(false)
   const detailsRef = useRef<HTMLDivElement | null>(null)
-  const [showJump, setShowJump] = useState(false)
-  const [openNodeId, setOpenNodeId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!run.runId) return
@@ -258,25 +261,11 @@ const TaskRunEntry = ({
     if (!el) return
     const onScroll = () => {
       const delta = el.scrollHeight - (el.scrollTop + el.clientHeight)
-      setShowJump(delta > 120)
+      void delta
     }
-    onScroll()
     el.addEventListener('scroll', onScroll)
     return () => el.removeEventListener('scroll', onScroll)
-  }, [expanded])
-
-  useEffect(() => {
-    if (!expanded) return
-    if (openNodeId) return
-    const running = traceNodes.find(n => n.status === 'running')
-    if (running) {
-      setOpenNodeId(running.id)
-      return
-    }
-    if (traceNodes.length > 0) {
-      setOpenNodeId(traceNodes[0].id)
-    }
-  }, [expanded, openNodeId, traceNodes])
+  }, [])
 
   const failedNode = traceNodes.find(n => n.status === 'failed')
 
@@ -331,20 +320,10 @@ const TaskRunEntry = ({
 
   return (
     <div className={styles.runEntry}>
-      <div className={styles.runRow}>
-        <div className={`${styles.statusDot} ${styles[`status_${runStatus}`]}`} />
-        <div
-          className={`${styles.runMain} ${isLatest ? styles.runMainActive : ''}`}
-          onClick={() => {
-            if (!isLatest) return
-            expanded ? onCollapse() : onExpand(run.runId)
-          }}
-        >
-          <div className={styles.runTitle}>
-            <span>Run #{run.runNumber}</span>
-            <span className={styles.dot}>•</span>
-            <span>{statusLabel(runStatus)}</span>
-          </div>
+        <div className={styles.runRow}>
+          <div className={`${styles.statusDot} ${styles[`status_${runStatus}`]}`} />
+        <div className={styles.runMain}>
+          <div className={styles.runTitle}>{statusLabel(runStatus)}</div>
           <div className={styles.runMeta}>
             <span>{progressLabel}</span>
             <span className={styles.dot}>•</span>
@@ -355,31 +334,9 @@ const TaskRunEntry = ({
             <div className={styles.liveNow}>Now running: {runningNodeTitle}</div>
           )}
         </div>
-        <div className={styles.runActions}>
-          {canCopy && (
-            <button type='button' className={styles.iconButton} onClick={copyOutput} aria-label='Copy output'>
-              Copy
-            </button>
-          )}
-          {isLatest && (
-            <button
-              type='button'
-              className={styles.iconButton}
-              onClick={() => (expanded ? onCollapse() : onExpand(run.runId))}
-              aria-label={expanded ? 'Collapse run' : 'Expand run'}
-            >
-              <DownChevronIcon className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`} />
-            </button>
-          )}
-          {taskId && (
-            <button type='button' className={styles.iconButton} onClick={handleOpenTask} aria-label='Open task'>
-              <TaskIcon className={styles.smallIcon} />
-            </button>
-          )}
-        </div>
+        <div className={styles.runActions}></div>
       </div>
 
-      {isLatest && expanded && (
       <div className={styles.runDetails} ref={detailsRef}>
         <div className={styles.traceHeader}>
           <div className={styles.traceTitle}>Execution trace</div>
@@ -387,39 +344,16 @@ const TaskRunEntry = ({
             <div className={styles.liveBadge}>Live</div>
           )}
         </div>
-        <TaskRunTraceList
-          nodes={traceNodes}
-          expandedId={openNodeId}
-          onToggle={id => {
-            setOpenNodeId(prev => (prev === id ? null : id))
-          }}
-          onCopyError={text => {
-            if (!text) return
-            void navigator?.clipboard?.writeText(text)
-          }}
-        />
-          {showJump && (
-            <button
-              type='button'
-              className={styles.jump}
-              onClick={() => {
-                const el = detailsRef.current
-                if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-              }}
-            >
-              Jump to live
+        <TaskRunTraceList nodes={traceNodes} />
+        <div className={styles.runFooter}>
+          {!FINAL_RUN_STATUSES.includes(runStatus) && (
+            <button type='button' className={styles.ghost} onClick={handleCancel}>
+              Cancel run
             </button>
           )}
-          <div className={styles.runFooter}>
-            {!FINAL_RUN_STATUSES.includes(runStatus) && (
-              <button type='button' className={styles.ghost} onClick={handleCancel}>
-                Cancel run
-              </button>
-            )}
-          </div>
-          {error && <div className={styles.error}>{error}</div>}
         </div>
-      )}
+        {error && <div className={styles.error}>{error}</div>}
+      </div>
     </div>
   )
 }
@@ -432,8 +366,6 @@ const TaskMessageCard = ({
   nodeCount,
   taskUpdatedAt,
   runs,
-  expandedRunId,
-  onExpandRun,
   onRunTask,
   runPending,
   runDisabled,
@@ -484,8 +416,8 @@ const TaskMessageCard = ({
   const lastUpdated = useMemo(() => taskUpdatedAt ?? event.createdAt, [taskUpdatedAt, event.createdAt])
 
   const validationErrors = validationResult && validationResult.errors.length > 0
-  const ctaLabel = runPending ? 'Starting…' : runLabel ?? (runs.length > 0 ? 'Run again' : 'Run')
-  const disableRun = runDisabled || runPending
+  const ctaLabel = runPending ? 'Starting…' : runLabel ?? 'Run'
+  const disableRun = runDisabled || runPending || runs.length > 0
   const latestRunStatus = latestRunRecord?.run.status ?? latestRun?.status
 
   const copyLatestOutput = async () => {
@@ -511,11 +443,6 @@ const TaskMessageCard = ({
     if (taskId) router.push(`/task/${taskId}`)
   }
 
-  const handleExpandRun = (runId: string | null) => {
-    if (runId) setExpandedOverride('open')
-    onExpandRun?.(runId)
-  }
-
   const metaLineParts = []
   if (computedNodeCount !== undefined) metaLineParts.push(`${computedNodeCount} nodes`)
   if (lastUpdated) metaLineParts.push(`last updated ${formatAgo(lastUpdated)}`)
@@ -526,7 +453,7 @@ const TaskMessageCard = ({
         <div className={styles.inner}>
           <div className={styles.header}>
             <div className={styles.headerLeft} onClick={toggleExpanded}>
-              <div className={styles.titleLine}>Task: {taskTitle || 'Untitled task'}</div>
+              <div className={styles.titleLine}>{taskTitle || 'Untitled task'}</div>
               <div className={styles.metaLine}>
                 {metaLineParts.map((part, idx) => (
                   <span key={`${part}-${idx}`} className={styles.metaPart}>
@@ -565,7 +492,7 @@ const TaskMessageCard = ({
           </div>
 
           <div className={styles.ctaRow}>
-            {onRunTask && (
+            {onRunTask && runs.length === 0 && (
               <button
                 type='button'
                 className={styles.primary}
@@ -590,30 +517,18 @@ const TaskMessageCard = ({
           )}
 
           {expanded && (
-            <div className={styles.runsSection}>
-              <div className={styles.runsHeader}>
-                <div className={styles.runsTitle}>Runs</div>
-                {latestRunStatus && (
-                  <div className={`${styles.statusPill} ${styles[`status_${latestRunStatus}`]}`}>
-                    {statusLabel(latestRunStatus)}
-                  </div>
-                )}
-              </div>
-              {runList.length === 0 && <div className={styles.empty}>No runs yet. Start one to see progress.</div>}
-              {runList.map((run, idx) => (
+            <>
+              {!latestRun && <div className={styles.empty}>No run yet. Start one to see progress.</div>}
+              {latestRun && (
                 <TaskRunEntry
-                  key={run.runId}
-                  run={run}
+                  key={latestRun.runId}
+                  run={latestRun}
                   taskId={taskId}
                   nodes={nodes}
-                  isLatest={idx === 0}
-                  expanded={expandedRunId ? expandedRunId === run.runId : idx === 0}
-                  onExpand={runId => handleExpandRun(runId)}
-                  onCollapse={() => handleExpandRun(null)}
                   onOpenTask={handleOpenTask}
                 />
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       </Frosted>

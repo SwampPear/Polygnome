@@ -15,11 +15,9 @@ type TaskNodeSummary = { id: string; type?: string; title?: string }
 
 type TaskRunMessageProps = {
   event: ThreadEvent
-  runOrder?: number
   nodes?: TaskNodeSummary[]
   taskStatus?: 'idle' | 'loading' | 'error'
   onEnsureTaskLoaded?: (taskId: string) => void
-  onRunAgain?: (taskId: string, taskTitle: string, sourceEventId?: string) => void
   runDisabledReason?: string
 }
 
@@ -113,13 +111,24 @@ const statusLabel = (status?: TaskRunStatus) => {
   }
 }
 
+const isIONode = (node: any) => {
+  const type = typeof node?.type === 'string' ? node.type.toLowerCase() : ''
+  const title = typeof node?.title === 'string' ? node.title.toLowerCase() : ''
+  const id = typeof node?.id === 'string' ? node.id.toLowerCase() : ''
+  const label = [type, title, id].join(' ')
+  return type === 'input' || type === 'output' || label.startsWith('input') || label.startsWith('output')
+}
+
+const isIORunNode = (node: any) => {
+  const id = typeof node?.nodeId === 'string' ? node.nodeId.toLowerCase() : ''
+  return id.startsWith('input') || id.startsWith('output')
+}
+
 const TaskRunMessage = ({
   event,
-  runOrder,
   nodes,
   taskStatus = 'idle',
   onEnsureTaskLoaded,
-  onRunAgain,
   runDisabledReason
 }: TaskRunMessageProps) => {
   const payload = useMemo(() => parseRunPayload(event), [event])
@@ -127,12 +136,8 @@ const TaskRunMessage = ({
   const taskId = payload?.taskId
   const taskTitle = payload?.taskTitle ?? 'Untitled task'
   const [expanded, setExpanded] = useState(false)
-  const [showInputs, setShowInputs] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [openNodeId, setOpenNodeId] = useState<string | null>(null)
   const hydratingRef = useRef(false)
-  const detailsRef = useRef<HTMLDivElement | null>(null)
-  const [showJump, setShowJump] = useState(false)
 
   const runRecord = useRunStore(s => (runId ? s.runs[runId] : undefined))
   const upsertRun = useRunStore(s => s.upsertRun)
@@ -205,26 +210,6 @@ const TaskRunMessage = ({
     return Object.values(runRecord.nodeRuns)
   }, [runRecord])
 
-  useEffect(() => {
-    const el = detailsRef.current
-    if (!el) return
-    const onScroll = () => {
-      const delta = el.scrollHeight - (el.scrollTop + el.clientHeight)
-      setShowJump(delta > 120)
-    }
-    onScroll()
-    el.addEventListener('scroll', onScroll)
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [expanded])
-
-  useEffect(() => {
-    const el = detailsRef.current
-    if (!el) return
-    if (!expanded) return
-    const delta = el.scrollHeight - (el.scrollTop + el.clientHeight)
-    setShowJump(delta > 120)
-  }, [nodeRuns, expanded])
-
   const nodeById = useMemo(() => {
     const map: Record<string, any> = {}
     nodeRuns.forEach(n => {
@@ -256,7 +241,9 @@ const TaskRunMessage = ({
   }, [nodeRuns, nodes, nodeById])
 
   const traceNodes: TraceNode[] = useMemo(() => {
-    const base = nodes && nodes.length > 0 ? nodes : nodeRuns.map(n => ({ id: n.nodeId, title: n.nodeId, type: 'node' }))
+    const filteredNodes = nodes?.filter(n => !isIONode(n)) ?? []
+    const baseRuns = nodeRuns.filter(n => !isIORunNode(n))
+    const base = filteredNodes.length > 0 ? filteredNodes : baseRuns.map(n => ({ id: n.nodeId, title: n.nodeId, type: 'node' }))
     return base.map((n, idx) => {
       const runNode = n.id ? nodeById[n.id] : undefined
       const status = (() => {
@@ -287,18 +274,6 @@ const TaskRunMessage = ({
     const match = traceNodes.find(n => n.id === runningNodeId)
     return match?.title ?? runningNodeId
   }, [runningNodeId, traceNodes])
-
-  useEffect(() => {
-    if (!expanded) return
-    if (openNodeId) return
-    if (runningNodeId) {
-      setOpenNodeId(runningNodeId)
-      return
-    }
-    if (traceNodes.length > 0) {
-      setOpenNodeId(traceNodes[0].id)
-    }
-  }, [expanded, runningNodeId, traceNodes, openNodeId])
 
   const failedNode = traceNodes.find(n => n.status === 'failed')
   const latestOutputNode = useMemo(() => {
@@ -348,11 +323,6 @@ const TaskRunMessage = ({
     router.push(`/task/${taskId}`)
   }
 
-  const handleRunAgain = () => {
-    if (!taskId || !onRunAgain) return
-    onRunAgain(taskId, taskTitle, payload?.sourceEventId ?? event.id)
-  }
-
   const handleCancel = async () => {
     if (!runId || FINAL_STATUSES.includes(runStatus)) return
     try {
@@ -378,8 +348,6 @@ const TaskRunMessage = ({
               <div className={`${styles.status} ${styles[`status_${runStatus}`]}`}>{statusLabel(runStatus)}</div>
               <div className={styles.titleLine}>Task: {taskTitle}</div>
               <div className={styles.metaLine}>
-                <span>Run #{runOrder ?? '—'}</span>
-                <span className={styles.dot}>•</span>
                 <span>{progressLabel}</span>
                 <span className={styles.dot}>•</span>
                 <span>started {formatAgo(startedAt)}</span>
@@ -396,24 +364,13 @@ const TaskRunMessage = ({
               >
                 <DownChevronIcon className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`} />
               </button>
-              <button
-                type='button'
-                className={styles.iconButton}
-                onClick={() => {
-                  setExpanded(true)
-                  setShowInputs(true)
-                }}
-                aria-label='View inputs'
-              >
-                <TaskIcon className={styles.smallIcon} />
-              </button>
-              <button type='button' className={styles.iconButton} onClick={copyOutput} aria-label='Copy output'>
-                Copy
-              </button>
-              <button type='button' className={styles.iconButton} onClick={handleOpenTask} aria-label='Open task'>
-                Open
-              </button>
-            </div>
+            <button type='button' className={styles.iconButton} onClick={handleOpenTask} aria-label='Open task'>
+              <TaskIcon className={styles.smallIcon} />
+            </button>
+            <button type='button' className={styles.iconButton} onClick={copyOutput} aria-label='Copy output'>
+              Copy
+            </button>
+          </div>
           </div>
 
           <div className={styles.previewRow}>
@@ -428,38 +385,14 @@ const TaskRunMessage = ({
           {taskStatus === 'error' && <div className={styles.error}>Failed to load task.</div>}
 
           {expandedNow && (
-            <div className={styles.expanded} ref={detailsRef}>
+            <div className={styles.expanded}>
               <div className={styles.traceHeader}>
                 <div className={styles.traceTitle}>Execution trace</div>
                 {!FINAL_STATUSES.includes(runStatus) && (
                   <div className={styles.liveBadge}>Live</div>
                 )}
               </div>
-              <TaskRunTraceList
-                nodes={traceNodes}
-                expandedId={expanded ? openNodeId : null}
-                onToggle={id => {
-                  setExpanded(true)
-                  setOpenNodeId(prev => (prev === id ? null : id))
-                }}
-                forceShowInputs={showInputs}
-                onCopyError={text => {
-                  if (!text) return
-                  void navigator?.clipboard?.writeText(text)
-                }}
-              />
-              {showJump && (
-                <button
-                  type='button'
-                  className={styles.jump}
-                  onClick={() => {
-                    const el = detailsRef.current
-                    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-                  }}
-                >
-                  Jump to live
-                </button>
-              )}
+              <TaskRunTraceList nodes={traceNodes} />
             </div>
           )}
 
@@ -473,11 +406,10 @@ const TaskRunMessage = ({
               <button
                 type='button'
                 className={styles.primary}
-                onClick={handleRunAgain}
-                disabled={!!runDisabledReason}
-                title={runDisabledReason || undefined}
+                disabled
+                title='Runs are immutable in thread history'
               >
-                Run again
+                Run complete
               </button>
             )}
           </div>

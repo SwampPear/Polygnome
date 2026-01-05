@@ -1,5 +1,5 @@
 .wrapper {
-  margin: 0;
+  margin: 12px 0;
 }
 
 .inner {
@@ -126,26 +126,6 @@
   margin-top: -4px;
 }
 
-.runsSection {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: calc(var(--border-radius) * 1.5);
-  padding: 12px;
-  background: rgba(15, 15, 15, 0.45);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.runsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.runsTitle {
-  font-weight: 700;
-}
-
 .statusPill {
   padding: 6px 10px;
   border-radius: max(var(--border-radius), 999px);
@@ -270,9 +250,6 @@
   border-radius: calc(var(--border-radius) * 1.25);
   padding: 10px;
   background: rgba(0, 0, 0, 0.35);
-  position: relative;
-  max-height: 420px;
-  overflow: auto;
 }
 
 .traceHeader {
@@ -293,18 +270,6 @@
   color: #8ef3bc;
   border: 1px solid rgba(142, 243, 188, 0.35);
   font-weight: 600;
-}
-
-.jump {
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
-  padding: 8px 12px;
-  border-radius: calc(var(--border-radius) * 1.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.35);
-  color: #f3f4f6;
-  cursor: pointer;
 }
 
 .runFooter {

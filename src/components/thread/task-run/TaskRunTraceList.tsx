@@ -1,6 +1,5 @@
 'use client'
 
-import TaskRunNodeDetails from './TaskRunNodeDetails'
 import styles from './TaskRunTraceList.module.css'
 
 export type TraceNode = {
@@ -20,10 +19,6 @@ export type TraceNode = {
 
 type TaskRunTraceListProps = {
   nodes: TraceNode[]
-  expandedId: string | null
-  onToggle: (nodeId: string) => void
-  forceShowInputs?: boolean
-  onCopyError?: (text: string) => void
 }
 
 const statusLabel = (status: TraceNode['status']) => {
@@ -45,35 +40,32 @@ const statusLabel = (status: TraceNode['status']) => {
   }
 }
 
-const TaskRunTraceList = ({ nodes, expandedId, onToggle, forceShowInputs, onCopyError }: TaskRunTraceListProps) => {
+// Render run execution as a flat log-style list (one row per node) to avoid nested bubbles.
+const TaskRunTraceList = ({ nodes }: TaskRunTraceListProps) => {
   return (
     <div className={styles.list}>
       {nodes.map(node => {
-        const open = expandedId === node.id
+        const label = node.index.toString().padStart(2, '0')
+        const text = (() => {
+          if (node.errorText) return node.errorText
+          if (node.output !== undefined && node.output !== null) {
+            const raw = typeof node.output === 'string' ? node.output : JSON.stringify(node.output)
+            return raw.length > 220 ? `${raw.slice(0, 220)}…` : raw
+          }
+          return `${node.title || node.id} (${statusLabel(node.status)})`
+        })()
+
         return (
-          <div key={node.id} className={`${styles.row} ${styles[`status_${node.status}`]}`}>
-            <button className={styles.rowMain} type='button' onClick={() => onToggle(node.id)}>
-              <div className={styles.nodeIndex}>{node.index}</div>
-              <div className={styles.nodeMeta}>
-                <div className={styles.nodeTitle}>{node.title || node.id}</div>
-                <div className={styles.nodeType}>{node.type || 'node'}</div>
-              </div>
-              <div className={styles.metaRight}>
-                <div className={styles.statusPill}>
-                  <span className={styles.statusDot} />
-                  {statusLabel(node.status)}
-                </div>
-                <div className={styles.duration}>{node.durationLabel}</div>
-                <div className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden />
-              </div>
-            </button>
-            {open && (
-              <TaskRunNodeDetails
-                node={node}
-                forceShowInputs={forceShowInputs}
-                onCopyError={onCopyError}
-              />
-            )}
+          <div key={node.id} className={`${styles.line} ${styles[`state_${node.status}`]}`}>
+            <div className={styles.lineLabel}>{label}</div>
+            <div className={styles.lineBody}>
+              <div className={styles.lineTitle}>{node.title || node.id}</div>
+              <div className={styles.lineText}>{text}</div>
+            </div>
+            <div className={styles.lineMeta}>
+              <div className={styles.statePill}>{statusLabel(node.status)}</div>
+              <div className={styles.duration}>{node.durationLabel}</div>
+            </div>
           </div>
         )
       })}

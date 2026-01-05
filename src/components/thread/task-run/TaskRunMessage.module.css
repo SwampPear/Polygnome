@@ -134,9 +134,6 @@
   border-radius: calc(var(--border-radius) * 1.5);
   padding: 12px;
   background: rgba(10, 10, 10, 0.4);
-  max-height: 420px;
-  overflow: auto;
-  position: relative;
 }
 
 .traceHeader {

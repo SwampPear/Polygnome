@@ -41,7 +41,6 @@ const ChatInterface = () => {
   const thread = useThreadStore(s => (threadId ? s.threads[threadId] : undefined))
   const upsertThread = useThreadStore(s => s.upsertThread)
   const taskCardRunsByMessageId = useTaskCardStore(s => s.taskCardRunsByMessageId)
-  const expandedRunIdByMessageId = useTaskCardStore(s => s.expandedRunIdByMessageId)
   const setRunsForMessage = useTaskCardStore(s => s.setRunsForMessage)
   const addRunToMessage = useTaskCardStore(s => s.addRunToMessage)
   const setExpandedRunId = useTaskCardStore(s => s.setExpandedRunId)
@@ -95,22 +94,7 @@ const ChatInterface = () => {
 
   const displayEvents = useMemo(() => events, [events])
   const threadMessages = useMemo(() => messageEvents(events), [events])
-  const runOrderByEventId = useMemo(() => {
-    const counts: Record<string, number> = {}
-    const map: Record<string, number> = {}
-    events
-      .filter(e => e.type === 'task_run')
-      .sort((a, b) => a.seq - b.seq)
-      .forEach(e => {
-        const payload = parseRunPayload(e)
-        const key = payload?.taskId ?? 'unknown'
-        counts[key] = (counts[key] ?? 0) + 1
-        map[e.id] = counts[key]
-      })
-    return map
-  }, [events, parseRunPayload])
   const cardRuns = useMemo(() => taskCardRunsByMessageId[threadId] ?? {}, [taskCardRunsByMessageId, threadId])
-  const expandedRunByMessage = useMemo(() => expandedRunIdByMessageId[threadId] ?? {}, [expandedRunIdByMessageId, threadId])
   const runIdsInCards = useMemo(() => {
     const ids = new Set<string>()
     Object.values(cardRuns).forEach(list => list.forEach(r => ids.add(r.runId)))
@@ -158,17 +142,10 @@ const ChatInterface = () => {
   }, [])
 
   const mergeRunLists = useCallback((existing: TaskRunMeta[], incoming: TaskRunMeta[]) => {
-    const map = new Map<string, TaskRunMeta>()
-    existing.forEach(r => map.set(r.runId, r))
-    incoming.forEach(r => {
-      const prev = map.get(r.runId)
-      if (prev) {
-        map.set(r.runId, { ...prev, ...r, runNumber: prev.runNumber ?? r.runNumber })
-      } else {
-        map.set(r.runId, r)
-      }
-    })
-    return Array.from(map.values()).sort((a, b) => (b.runNumber ?? 0) - (a.runNumber ?? 0))
+    // Single-run rule: keep the first known run and ignore later ones.
+    if (existing.length > 0) return existing
+    if (incoming.length > 0) return [incoming[0]]
+    return []
   }, [])
 
   const {
@@ -191,6 +168,7 @@ const ChatInterface = () => {
       messageId
     }: { taskId: string; taskTitle: string; sourceEventId?: string; messageId?: string }) => {
       if (!threadId || !taskId) return
+      if (messageId && (cardRuns[messageId]?.length ?? 0) > 0) return
       const key = messageId ?? `${taskId}:${sourceEventId ?? 'na'}`
       if (pendingRuns[key]) return
 
@@ -223,18 +201,20 @@ const ChatInterface = () => {
         upsertRun(res.run, res.nodeRuns)
         if (messageId) {
           const existingRuns = cardRuns[messageId] ?? []
-          const meta: TaskRunMeta = {
-            runId: res.run.id,
-            runNumber: existingRuns.length + 1,
-            taskId,
-            status: res.run.status,
-            nodeCount: taskDetails[taskId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
-            startedAt: res.run.startedAt ?? res.run.createdAt,
-            finishedAt: res.run.finishedAt,
-            sourceEventId
+          if (existingRuns.length === 0) {
+            const meta: TaskRunMeta = {
+              runId: res.run.id,
+              runNumber: 1,
+              taskId,
+              status: res.run.status,
+              nodeCount: taskDetails[taskId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
+              startedAt: res.run.startedAt ?? res.run.createdAt,
+              finishedAt: res.run.finishedAt,
+              sourceEventId
+            }
+            addRunToMessage(threadId, messageId, meta)
+            setExpandedRunId(threadId, messageId, res.run.id)
           }
-          addRunToMessage(threadId, messageId, meta)
-          setExpandedRunId(threadId, messageId, res.run.id)
         }
         const payload: TaskRunEventPayload = {
           runId: res.run.id,
@@ -395,9 +375,9 @@ const ChatInterface = () => {
       })()
       if (!selectionId) return
       const existing = cardRuns[selectionId] ?? []
+      if (existing.length > 0) return
       const baseCount = Math.max(existing.length, counts[selectionId] ?? 0)
-      const runNumber = existing.find(r => r.runId === payload.runId)?.runNumber ?? baseCount + 1
-      counts[selectionId] = runNumber
+      const runNumber = baseCount + 1
       const meta: TaskRunMeta = {
         runId: payload.runId,
         runNumber,
@@ -484,6 +464,10 @@ const ChatInterface = () => {
             if (e.type === 'task_run') {
               const payload = parseRunPayload(e)
               if (payload?.runId && runIdsInCards.has(payload.runId)) return null
+              if (payload?.taskId) {
+                const hidden = Object.values(cardRuns).some(list => list[0]?.taskId === payload.taskId)
+                if (hidden) return null
+              }
               const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
               const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
               const runDisabledReason =
@@ -494,21 +478,11 @@ const ChatInterface = () => {
                 <TaskRunMessage
                   key={e.id}
                   event={e}
-                  runOrder={runOrderByEventId[e.id]}
                   nodes={detail?.nodes}
                   taskStatus={detail?.status}
                   onEnsureTaskLoaded={payload?.taskId ? loadTaskDetail : undefined}
                   runDisabledReason={runDisabledReason || undefined}
-                  onRunAgain={
-                    payload?.taskId
-                      ? (taskId, title, sourceEventId) =>
-                          beginTaskRun({
-                            taskId,
-                            taskTitle: title,
-                            sourceEventId: sourceEventId ?? payload?.sourceEventId ?? e.id
-                          })
-                      : undefined
-                  }
+                  onRunAgain={undefined}
                 />
               )
             }
@@ -524,11 +498,11 @@ const ChatInterface = () => {
                 const pending = pendingRuns[selectionKey]
                 const error = runErrors[selectionKey]
                 const messageRuns = cardRuns[e.id] ?? []
-                const expandedRunId = expandedRunByMessage[e.id] ?? null
                 const hasValidationErrors = !!validation && validation.errors.length > 0
                 const isRunning = runsInFlightByMessageId[e.id]
-                const runDisabled = hasValidationErrors || isRunning
-                const runLabel = isRunning ? 'Running' : messageRuns.length > 0 ? 'Run again' : 'Run'
+                const alreadyRan = messageRuns.length > 0
+                const runDisabled = hasValidationErrors || isRunning || alreadyRan
+                const runLabel = 'Run'
                 const runPending = pending
 
                 return (
@@ -540,8 +514,6 @@ const ChatInterface = () => {
                     nodes={detail?.nodes}
                     nodeCount={detail?.nodes?.length}
                     runs={messageRuns}
-                    expandedRunId={expandedRunId}
-                    onExpandRun={runId => setExpandedRunId(threadId, e.id, runId)}
                     onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
                     onRunTask={
                       payload.taskId

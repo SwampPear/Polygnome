@@ -51,10 +51,14 @@ export const useTaskCardStore = create<TaskCardState>((set, _get) => ({
     set(state => {
       const threadRuns = state.taskCardRunsByMessageId[threadId] ?? {}
       const existing = threadRuns[messageId] ?? []
+      if (existing.length > 0) {
+        // Single-run rule: ignore any attempts to append more runs to the same message.
+        return state
+      }
       if (existing.some(r => r.runId === run.runId)) {
         return state
       }
-      const nextRuns = [run, ...existing].sort((a, b) => (b.runNumber ?? 0) - (a.runNumber ?? 0))
+      const nextRuns = [run]
       return {
         taskCardRunsByMessageId: {
           ...state.taskCardRunsByMessageId,
