@@ -2,7 +2,7 @@
 
 import { Bubble, PendingBubble, TaskSearchBubble } from '@/components/thread/ChatBubble'
 import TaskMessageCard from '@/components/thread/task-card/TaskMessageCard'
-import TaskRunMessage from '@/components/thread/task-run/TaskRunMessage'
+import TaskRunTranscript from '@/components/thread/task-run/TaskRunTranscript'
 import { apiFetch } from '@/lib/api/api'
 import { TaskRunEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { startRun } from '@/lib/task/runApi'
@@ -95,11 +95,6 @@ const ChatInterface = () => {
   const displayEvents = useMemo(() => events, [events])
   const threadMessages = useMemo(() => messageEvents(events), [events])
   const cardRuns = useMemo(() => taskCardRunsByMessageId[threadId] ?? {}, [taskCardRunsByMessageId, threadId])
-  const runIdsInCards = useMemo(() => {
-    const ids = new Set<string>()
-    Object.values(cardRuns).forEach(list => list.forEach(r => ids.add(r.runId)))
-    return ids
-  }, [cardRuns])
   const runsInFlightByMessageId = useMemo(() => {
     const map: Record<string, boolean> = {}
     Object.entries(cardRuns).forEach(([messageId, list]) => {
@@ -140,6 +135,17 @@ const ChatInterface = () => {
     if (!validation || validation.errors.length === 0) return ''
     return validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this task'
   }, [])
+
+  const isTaskSearchOpen = useMemo(
+    () => events.some(ev => ev.type === 'task' && !isTaskSelection(ev)),
+    [events, isTaskSelection]
+  )
+  const selectedTaskId = useMemo(() => latestTaskSelection?.taskId ?? null, [latestTaskSelection])
+
+  const dismissTaskSearch = useCallback(() => {
+    setEvents(prev => prev.filter(ev => !(ev.type === 'task' && !isTaskSelection(ev))))
+    setTaskQuery('')
+  }, [isTaskSelection, setTaskQuery])
 
   const mergeRunLists = useCallback((existing: TaskRunMeta[], incoming: TaskRunMeta[]) => {
     // Single-run rule: keep the first known run and ignore later ones.
@@ -423,17 +429,15 @@ const ChatInterface = () => {
     const content = text.trim()
     if (!content) return
 
+    if (isTaskSearchOpen && !selectedTaskId) dismissTaskSearch()
+
     try {
       const createdUser = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
         method: 'POST',
         body: JSON.stringify({ content })
       })
 
-      // Remove any pending task search bubbles when a user sends a message before selection.
-      setEvents(prev => [
-        ...prev.filter(e => !(e.type === 'task' && !isTaskSelection(e))),
-        createdUser
-      ])
+      setEvents(prev => [...prev, createdUser])
       scrollToBottom()
 
       // show pending instantly (same UX as initial auto-run)
@@ -451,6 +455,13 @@ const ChatInterface = () => {
     }
   }
 
+  useEffect(() => {
+    if (!isTaskSearchOpen || selectedTaskId) return
+    const lastEvent = events.length > 0 ? events[events.length - 1] : null
+    if (!lastEvent) return
+    if (lastEvent.type === 'message') dismissTaskSearch()
+  }, [events, dismissTaskSearch, isTaskSearchOpen, selectedTaskId])
+
   return (
     <>
       <div className={styles.gutter}></div>
@@ -463,11 +474,6 @@ const ChatInterface = () => {
           {events.map(e => {
             if (e.type === 'task_run') {
               const payload = parseRunPayload(e)
-              if (payload?.runId && runIdsInCards.has(payload.runId)) return null
-              if (payload?.taskId) {
-                const hidden = Object.values(cardRuns).some(list => list[0]?.taskId === payload.taskId)
-                if (hidden) return null
-              }
               const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
               const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
               const runDisabledReason =
@@ -475,7 +481,7 @@ const ChatInterface = () => {
                   ? validationMessage(validation) || 'Fix validation errors to run this task'
                   : ''
               return (
-                <TaskRunMessage
+                <TaskRunTranscript
                   key={e.id}
                   event={e}
                   nodes={detail?.nodes}

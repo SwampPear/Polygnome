@@ -1,10 +1,10 @@
 'use client'
 
-import { XIcon } from '@/components/icon/Icon'
-import Frosted from '@/components/ui/frosted/Frosted'
+import { CopyIcon, XIcon } from '@/components/icon/Icon'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { TaskValidationResult } from '@/lib/task/validate'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import ChatMessage from './ChatMessage'
 import styles from './ChatBubble.module.css'
 import TaskRunValidationSummary from './task-run/TaskRunValidationSummary'
 
@@ -38,22 +38,57 @@ type TaskSelectionBubbleProps = {
 }
 
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
-  const isUser = e.role === 'user'
+  const role = (e.role ?? 'assistant') as 'user' | 'assistant' | 'system' | 'task'
+  const isAssistant = role === 'assistant'
+  const [copyVisible, setCopyVisible] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!isAssistant) return
+    setCopyVisible(false)
+    const timer = window.setTimeout(() => setCopyVisible(true), 180)
+    return () => window.clearTimeout(timer)
+  }, [isAssistant, e.id])
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1200)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const handleCopy = useCallback(async () => {
+    if (!isAssistant) return
+    if (!e.content) return
+    try {
+      await navigator?.clipboard?.writeText(e.content)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }, [isAssistant, e.content])
 
   return (
-    <div className={isUser ? styles.wrapperUser : styles.wrapper}>
-      {isUser ? (
-        <div className={styles.content}>
-          <Frosted>
-            <div className={styles.innerContent}>
-              {e.content}
-            </div>
-          </Frosted>
-        </div>
-      ) : (
-        <div className={styles.content}>
-          {e.content}
-        </div>
+    <div className={isAssistant ? styles.copyWrapper : undefined}>
+      <ChatMessage
+        role={role}
+        content={e.content ?? ''}
+        muted={role === 'system'}
+      />
+      {isAssistant && !!e.content && (
+        <button
+          type='button'
+          className={[
+            styles.copyButton,
+            copyVisible ? styles.copyButtonVisible : '',
+            copied ? styles.copyButtonCopied : ''
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          onClick={handleCopy}
+          aria-label='Copy message'
+        >
+          <CopyIcon className={styles.copyIcon} />
+        </button>
       )}
     </div>
   )
@@ -61,11 +96,11 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
 
 export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
   return (
-    <div className={styles.wrapper}>
-      <div className={styles.content}>
-        {p.content || (p.status === 'streaming' ? '…' : '')}
-      </div>
-    </div>
+    <ChatMessage
+      role='assistant'
+      content={p.content || (p.status === 'streaming' ? '…' : '')}
+      muted
+    />
   )
 }
 

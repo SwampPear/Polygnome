@@ -1,0 +1,96 @@
+.row {
+  display: flex;
+  justify-content: flex-start;
+  margin: 8px 0;
+}
+
+.rowUser {
+  justify-content: flex-end;
+}
+
+.message {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  max-width: min(880px, calc(100% - 24px));
+  width: fit-content;
+  border-radius: calc(var(--border-radius) * 1);
+  background: transparent;
+  border: none;
+  transition: border-color var(--anim-fast), background var(--anim-fast);
+}
+
+.role_user {
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+}
+
+.role_assistant,
+.role_system,
+.role_task {
+  background: transparent;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9ca3af;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  flex-wrap: wrap;
+}
+
+.body {
+  color: #f3f4f6;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.muted {
+  color: #9ca3af;
+}
+
+.actions {
+  display: inline-flex;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--anim-fast);
+}
+
+.message:hover .actions,
+.message:focus-within .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.actionButton {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+  color: #d1d5db;
+  border-radius: calc(var(--border-radius) * 0.8);
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f3f4f6;
+}
+
+.actionButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
