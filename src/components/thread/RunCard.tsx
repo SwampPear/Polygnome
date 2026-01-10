@@ -1,53 +1,57 @@
 'use client'
 
-import { cancelRun, getRun, pauseRun, resumeRun, startRun, subscribeRunEvents } from '@/lib/task/runApi'
-import { NodeRun, TaskRun } from '@/lib/task/runTypes'
-import { validateTask } from '@/lib/task/validate'
+import { cancelRun, getRun, pauseRun, resumeRun, startRun, subscribeRunEvents } from '@/lib/routine/runApi'
+import { NodeRun, RoutineRun } from '@/lib/routine/runTypes'
+import { validateRoutine } from '@/lib/routine/validate'
 import { useRunStore } from '@/store/run.store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './RunCard.module.css'
 
-type TaskNodeSummary = { id: string; type?: string; title?: string }
+type RoutineNodeSummary = { id: string; type?: string; title?: string }
 
 type RunCardProps = {
   threadId: string
-  taskId?: string
-  taskTitle: string
-  nodes?: TaskNodeSummary[]
-  taskStatus?: 'idle' | 'loading' | 'error'
-  onEnsureTaskLoaded?: (taskId: string) => void
+  routineId?: string
+  routineTitle: string
+  nodes?: RoutineNodeSummary[]
+  routineStatus?: 'idle' | 'loading' | 'error'
+  onEnsureRoutineLoaded?: (routineId: string) => void
   selectionSeq?: number
 }
 
-const FINAL_STATUSES: TaskRun['status'][] = ['failed', 'succeeded', 'canceled']
+const FINAL_STATUSES: RoutineRun['status'][] = ['failed', 'succeeded', 'canceled']
 
 const RunCard = ({
   threadId,
-  taskId,
-  taskTitle,
+  routineId,
+  routineTitle,
   nodes,
-  taskStatus = 'idle',
-  onEnsureTaskLoaded,
+  routineStatus = 'idle',
+  onEnsureRoutineLoaded,
   selectionSeq
 }: RunCardProps) => {
-  const selectionKey = taskId ? `sel:${threadId}:${taskId}:${selectionSeq ?? 'na'}` : ''
+  const selectionKey = routineId ? `sel:${threadId}:${routineId}:${selectionSeq ?? 'na'}` : ''
   const storageKey = selectionKey ? `run:last:${selectionKey}` : ''
   const hydratingRef = useRef(false)
-  const ensuredTaskRef = useRef(false)
+  const ensuredRoutineRef = useRef(false)
   const [action, setAction] = useState<'idle' | 'starting' | 'pausing' | 'resuming' | 'canceling'>('idle')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    ensuredTaskRef.current = false
-  }, [taskId])
+    ensuredRoutineRef.current = false
+  }, [routineId])
 
   const latestRunId = useRunStore(s =>
-    selectionKey ? s.latestBySelection[selectionKey] : taskId ? s.latestByTask[`${threadId}:${taskId}`] : undefined
+    selectionKey
+      ? s.latestBySelection[selectionKey]
+      : routineId
+        ? s.latestByRoutine[`${threadId}:${routineId}`]
+        : undefined
   )
   const runRecord = useRunStore(s => (latestRunId ? s.runs[latestRunId] : undefined))
   const upsertRun = useRunStore(s => s.upsertRun)
   const applyEvent = useRunStore(s => s.applyEvent)
-  const setLatestForTask = useRunStore(s => s.setLatestForTask)
+  const setLatestForRoutine = useRunStore(s => s.setLatestForRoutine)
   const setLatestForSelection = useRunStore(s => s.setLatestForSelection)
 
   const run = runRecord?.run
@@ -57,7 +61,7 @@ const RunCard = ({
   }, [runRecord])
 
   useEffect(() => {
-    if (!taskId || !threadId || !storageKey) return
+    if (!routineId || !threadId || !storageKey) return
     if (latestRunId || hydratingRef.current) return
     if (typeof window === 'undefined') return
     const cached = localStorage.getItem(storageKey)
@@ -70,7 +74,7 @@ const RunCard = ({
         const res = await getRun(cached)
         if (canceled) return
         upsertRun(res.run, res.nodeRuns)
-        setLatestForTask(threadId, res.run.taskId || taskId, res.run.id)
+        setLatestForRoutine(threadId, res.run.routineId || routineId, res.run.id)
         if (selectionKey) setLatestForSelection(selectionKey, res.run.id)
       } catch {
         if (!canceled) localStorage.removeItem(storageKey)
@@ -82,7 +86,7 @@ const RunCard = ({
     return () => {
       canceled = true
     }
-  }, [taskId, threadId, storageKey, latestRunId, upsertRun, setLatestForTask])
+  }, [routineId, threadId, storageKey, latestRunId, upsertRun, setLatestForRoutine])
 
   useEffect(() => {
     if (!latestRunId) return
@@ -100,13 +104,13 @@ const RunCard = ({
   }, [run, storageKey])
 
   useEffect(() => {
-    if (!taskId || !onEnsureTaskLoaded) return
-    if (ensuredTaskRef.current && nodes && nodes.length > 0) return
+    if (!routineId || !onEnsureRoutineLoaded) return
+    if (ensuredRoutineRef.current && nodes && nodes.length > 0) return
     if (!nodes || nodes.length === 0) {
-      ensuredTaskRef.current = true
-      onEnsureTaskLoaded(taskId)
+      ensuredRoutineRef.current = true
+      onEnsureRoutineLoaded(routineId)
     }
-  }, [taskId, nodes, onEnsureTaskLoaded])
+  }, [routineId, nodes, onEnsureRoutineLoaded])
 
   const statusLabel = (() => {
     if (!run) return 'Not started'
@@ -136,7 +140,7 @@ const RunCard = ({
 
   const totalNodes = nodes?.length ?? nodeRuns.length
   const completedNodes = (nodes ?? nodeRuns).filter(n => {
-    const nodeId = 'nodeId' in n ? (n as any).nodeId : (n as TaskNodeSummary).id
+    const nodeId = 'nodeId' in n ? (n as any).nodeId : (n as RoutineNodeSummary).id
     return nodeId ? nodeStatuses[nodeId]?.status === 'succeeded' : false
   }).length
 
@@ -154,28 +158,28 @@ const RunCard = ({
     return failed?.errorText ?? null
   }, [nodeRuns])
 
-  const validation = useMemo(() => validateTask(nodes as any ?? [], []), [nodes])
+  const validation = useMemo(() => validateRoutine(nodes as any ?? [], []), [nodes])
 
   const disabled = action !== 'idle'
   const hasExistingRun = !!latestRunId
-  const invalidTask = taskStatus !== 'loading' && validation && validation.errors.length > 0
-  const validationErrorText = invalidTask
-    ? validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this task.'
+  const invalidRoutine = routineStatus !== 'loading' && validation && validation.errors.length > 0
+  const validationErrorText = invalidRoutine
+    ? validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this routine.'
     : ''
-  const startEnabled = !!taskId && !!threadId && !disabled && !hasExistingRun && !invalidTask
+  const startEnabled = !!routineId && !!threadId && !disabled && !hasExistingRun && !invalidRoutine
   const cardLocked = hasExistingRun
   const pauseEnabled = run?.status === 'running' && !disabled
   const resumeEnabled = run?.status === 'paused' && !disabled
   const cancelEnabled = !!run && !FINAL_STATUSES.includes(run.status) && !disabled
 
   const handleStart = async () => {
-    if (!taskId || !threadId) return
+    if (!routineId || !threadId) return
     setError(null)
     setAction('starting')
     try {
-      const res = await startRun(taskId, threadId)
+      const res = await startRun(routineId, threadId)
       upsertRun(res.run, res.nodeRuns)
-      setLatestForTask(threadId, taskId, res.run.id)
+      setLatestForRoutine(threadId, routineId, res.run.id)
       if (selectionKey) setLatestForSelection(selectionKey, res.run.id)
       if (storageKey && typeof window !== 'undefined') localStorage.setItem(storageKey, res.run.id)
     } catch (err: any) {
@@ -230,9 +234,9 @@ const RunCard = ({
   const statusClass = run ? styles[`status_${run.status}`] ?? '' : ''
 
   return (
-    <div className={`${styles.card} ${cardLocked ? styles.cardLocked : ''}`}>
-      <div className={styles.header}>        
-        <div className={styles.title}>{taskTitle || 'Untitled task'}</div>
+      <div className={`${styles.card} ${cardLocked ? styles.cardLocked : ''}`}>
+        <div className={styles.header}>        
+        <div className={styles.title}>{routineTitle || 'Untitled routine'}</div>
         <div className={`${styles.status} ${statusClass}`}>{statusLabel}</div>
       </div>
 
@@ -251,8 +255,8 @@ const RunCard = ({
       </div>
       */}
 
-      {taskStatus === 'loading' && <div className={styles.hint}>Loading task nodes…</div>}
-      {taskStatus === 'error' && <div className={styles.error}>Failed to load task nodes.</div>}
+      {routineStatus === 'loading' && <div className={styles.hint}>Loading routine nodes…</div>}
+      {routineStatus === 'error' && <div className={styles.error}>Failed to load routine nodes.</div>}
 
       <div className={styles.nodeList}>
         {(nodes ?? []).map((n, idx) => {
@@ -274,9 +278,9 @@ const RunCard = ({
         )}
       </div>
 
-      {invalidTask && (
+      {invalidRoutine && (
         <div className={styles.hint}>
-          {validationErrorText || 'Fix validation errors to run this task.'}
+          {validationErrorText || 'Fix validation errors to run this routine.'}
         </div>
       )}
 
@@ -287,7 +291,7 @@ const RunCard = ({
             type='button'
             onClick={handleStart}
             disabled={!startEnabled}
-            title={invalidTask ? validationErrorText || 'Fix validation errors to run this task' : undefined}
+            title={invalidRoutine ? validationErrorText || 'Fix validation errors to run this routine' : undefined}
           >
             {action === 'starting' ? 'Starting…' : 'Run'}
           </button>

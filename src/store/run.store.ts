@@ -1,22 +1,22 @@
 import { create } from 'zustand'
-import { NodeRun, RunEvent, TaskRun } from '@/lib/task/runTypes'
+import { NodeRun, RunEvent, RoutineRun } from '@/lib/routine/runTypes'
 
 type RunRecord = {
-  run: TaskRun
+  run: RoutineRun
   nodeRuns: Record<string, NodeRun>
 }
 
 type RunStore = {
   runs: Record<string, RunRecord>
-  latestByTask: Record<string, string>
-  setLatestForTask: (threadId: string, taskId: string, runId: string) => void
+  latestByRoutine: Record<string, string>
+  setLatestForRoutine: (threadId: string, routineId: string, runId: string) => void
   latestBySelection: Record<string, string>
   setLatestForSelection: (selectionKey: string, runId: string) => void
-  upsertRun: (run: TaskRun, nodeRuns?: NodeRun[]) => void
+  upsertRun: (run: RoutineRun, nodeRuns?: NodeRun[]) => void
   applyEvent: (evt: RunEvent) => void
 }
 
-const statusByEvent: Record<string, TaskRun['status']> = {
+const statusByEvent: Record<string, RoutineRun['status']> = {
   'run.created': 'queued',
   'run.started': 'running',
   'run.resumed': 'running',
@@ -28,17 +28,17 @@ const statusByEvent: Record<string, TaskRun['status']> = {
   'run.canceled': 'canceled'
 }
 
-const isFinal = (status: TaskRun['status']) => ['failed', 'succeeded', 'canceled'].includes(status)
+const isFinal = (status: RoutineRun['status']) => ['failed', 'succeeded', 'canceled'].includes(status)
 
 export const useRunStore = create<RunStore>((set, get) => ({
   runs: {},
-  latestByTask: {},
+  latestByRoutine: {},
   latestBySelection: {},
 
-  setLatestForTask: (threadId, taskId, runId) => {
-    const key = `${threadId}:${taskId}`
+  setLatestForRoutine: (threadId, routineId, runId) => {
+    const key = `${threadId}:${routineId}`
     set(state => ({
-      latestByTask: { ...state.latestByTask, [key]: runId }
+      latestByRoutine: { ...state.latestByRoutine, [key]: runId }
     }))
   },
 
@@ -52,7 +52,7 @@ export const useRunStore = create<RunStore>((set, get) => ({
   upsertRun: (run, nodeRuns = []) =>
     set(state => {
       const prev = state.runs[run.id]
-      const prevRun = prev?.run ?? ({} as TaskRun)
+      const prevRun = prev?.run ?? ({} as RoutineRun)
       const nodes = { ...(prev?.nodeRuns ?? {}) }
       nodeRuns.forEach(n => {
         nodes[n.nodeId] = { ...nodes[n.nodeId], ...n }
@@ -76,7 +76,7 @@ export const useRunStore = create<RunStore>((set, get) => ({
       const record = state.runs[evt.runId] ?? {
         run: {
           id: evt.runId,
-          taskId: '',
+          routineId: '',
           threadId: '',
           status: 'queued',
           createdAt: evt.timestamp
@@ -84,7 +84,7 @@ export const useRunStore = create<RunStore>((set, get) => ({
         nodeRuns: {}
       }
 
-      const nextRun: TaskRun = { ...record.run }
+      const nextRun: RoutineRun = { ...record.run }
       const nextNodes: Record<string, NodeRun> = { ...record.nodeRuns }
 
       const mappedStatus = statusByEvent[evt.event]

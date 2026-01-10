@@ -1,24 +1,28 @@
-import { TaskRunStatus } from '@/lib/task/runTypes'
+import { RoutineRunStatus } from '@/lib/routine/runTypes'
 
 // Role corresponding to an event.
 export type ThreadEventRole = 'user' | 'assistant' | 'system'
 
-export type TaskPayloadKind = 'task-search' | 'task-selection'
+export type RoutinePayloadKind = 'routine-search' | 'routine-selection' | 'task-search' | 'task-selection'
 
-export type TaskEventPayload = {
-  kind: TaskPayloadKind
+export type RoutineEventPayload = {
+  kind: RoutinePayloadKind
+  routineId?: string
   taskId?: string
+  routineTitle?: string
   taskTitle?: string
   query?: string
 }
 
-export type TaskRunEventPayload = {
+export type RoutineRunEventPayload = {
   runId?: string
+  routineId?: string
   taskId?: string
+  routineTitle?: string
   taskTitle?: string
   nodeCount?: number
-  status?: TaskRunStatus
-  runStatus?: TaskRunStatus
+  status?: RoutineRunStatus
+  runStatus?: RoutineRunStatus
   startedAt?: string
   runStartedAt?: string
   finishedAt?: string
@@ -34,10 +38,10 @@ export type ThreadEvent = {
   id: string
   threadId: string
   seq: number
-  type: 'message' | 'task' | 'task_run' | string
+  type: 'message' | 'routine' | 'routine_run' | 'task' | 'task_run' | string
   role?: ThreadEventRole
   content?: string
-  payload?: TaskEventPayload | TaskRunEventPayload | null
+  payload?: RoutineEventPayload | RoutineRunEventPayload | null
   createdAt: string
 }
 

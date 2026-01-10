@@ -1,16 +1,16 @@
 'use client'
 
-import { Bubble, PendingBubble, TaskSearchBubble } from '@/components/thread/ChatBubble'
-import TaskMessageCard from '@/components/thread/task-card/TaskMessageCard'
-import TaskRunTranscript from '@/components/thread/task-run/TaskRunTranscript'
+import { Bubble, PendingBubble, RoutineSearchBubble } from '@/components/thread/ChatBubble'
+import RoutineMessageCard from '@/components/thread/routine-card/RoutineMessageCard'
+import RoutineRunTranscript from '@/components/thread/routine-run/RoutineRunTranscript'
 import { apiFetch } from '@/lib/api/api'
-import { TaskRunEventPayload, ThreadEvent } from '@/lib/chat/types'
-import { startRun } from '@/lib/task/runApi'
-import { TaskRunStatus } from '@/lib/task/runTypes'
-import { validateTask, type TaskValidationResult } from '@/lib/task/validate'
+import { RoutineRunEventPayload, ThreadEvent } from '@/lib/chat/types'
+import { startRun } from '@/lib/routine/runApi'
+import { RoutineRunStatus } from '@/lib/routine/runTypes'
+import { validateRoutine, type RoutineValidationResult } from '@/lib/routine/validate'
 import { Thread } from '@/lib/thread/types'
 import { useRunStore } from '@/store/run.store'
-import { TaskRunMeta, useTaskCardStore } from '@/store/taskCard.store'
+import { RoutineRunMeta, useRoutineCardStore } from '@/store/routineCard.store'
 import { useThreadStore } from '@/store/thread.store'
 import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -18,7 +18,7 @@ import Chatbar from './chatbar/Chatbar'
 import styles from './ChatInterface.module.css'
 import { useAssistantStream } from './hooks/useAssistantStream'
 import { useAutoTitle } from './hooks/useAutoTitle'
-import { useTaskEvents } from './hooks/useTaskEvents'
+import { useRoutineEvents } from './hooks/useRoutineEvents'
 import { buildModelMessages, messageEvents } from './utils'
 
 type GetEventsResponse = {
@@ -26,7 +26,7 @@ type GetEventsResponse = {
   events: ThreadEvent[]
 }
 
-const FINAL_RUN_STATUSES: TaskRunStatus[] = ['failed', 'succeeded', 'canceled']
+const FINAL_RUN_STATUSES: RoutineRunStatus[] = ['failed', 'succeeded', 'canceled']
 
 const ChatInterface = () => {
   // thread id slug
@@ -40,13 +40,13 @@ const ChatInterface = () => {
   const upsertRun = useRunStore(s => s.upsertRun)
   const thread = useThreadStore(s => (threadId ? s.threads[threadId] : undefined))
   const upsertThread = useThreadStore(s => s.upsertThread)
-  const taskCardRunsByMessageId = useTaskCardStore(s => s.taskCardRunsByMessageId)
-  const setRunsForMessage = useTaskCardStore(s => s.setRunsForMessage)
-  const addRunToMessage = useTaskCardStore(s => s.addRunToMessage)
-  const setExpandedRunId = useTaskCardStore(s => s.setExpandedRunId)
+  const routineCardRunsByMessageId = useRoutineCardStore(s => s.routineCardRunsByMessageId)
+  const setRunsForMessage = useRoutineCardStore(s => s.setRunsForMessage)
+  const addRunToMessage = useRoutineCardStore(s => s.addRunToMessage)
+  const setExpandedRunId = useRoutineCardStore(s => s.setExpandedRunId)
   const [pendingRuns, setPendingRuns] = useState<Record<string, boolean>>({})
   const [runErrors, setRunErrors] = useState<Record<string, string>>({})
-  const [taskPreflight, setTaskPreflight] = useState<Record<string, TaskValidationResult | null>>({})
+  const [routinePreflight, setRoutinePreflight] = useState<Record<string, RoutineValidationResult | null>>({})
 
   // for auto-scroll to bottom of chat
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -62,8 +62,8 @@ const ChatInterface = () => {
     setEvents(prev => [...prev, event])
   }, [])
 
-  const parseRunPayload = useCallback((e: ThreadEvent): TaskRunEventPayload | null => {
-    if (e.type !== 'task_run') return null
+  const parseRunPayload = useCallback((e: ThreadEvent): RoutineRunEventPayload | null => {
+    if (e.type !== 'routine_run' && e.type !== 'task_run') return null
     let payload: any = null
     if (typeof e.payload === 'string') {
       try {
@@ -79,8 +79,8 @@ const ChatInterface = () => {
     if (!runId) return null
     return {
       runId,
-      taskId: payload.taskId ? String(payload.taskId) : undefined,
-      taskTitle: payload.taskTitle,
+      routineId: payload.routineId ? String(payload.routineId) : payload.taskId ? String(payload.taskId) : undefined,
+      routineTitle: payload.routineTitle ?? payload.taskTitle,
       nodeCount: payload.nodeCount,
       status: payload.status ?? payload.runStatus,
       startedAt: payload.startedAt ?? payload.runStartedAt,
@@ -94,7 +94,10 @@ const ChatInterface = () => {
 
   const displayEvents = useMemo(() => events, [events])
   const threadMessages = useMemo(() => messageEvents(events), [events])
-  const cardRuns = useMemo(() => taskCardRunsByMessageId[threadId] ?? {}, [taskCardRunsByMessageId, threadId])
+  const cardRuns = useMemo(
+    () => routineCardRunsByMessageId[threadId] ?? {},
+    [routineCardRunsByMessageId, threadId]
+  )
   const runsInFlightByMessageId = useMemo(() => {
     const map: Record<string, boolean> = {}
     Object.entries(cardRuns).forEach(([messageId, list]) => {
@@ -107,47 +110,50 @@ const ChatInterface = () => {
   }, [cardRuns, runs])
 
   const {
-    taskQuery,
-    setTaskQuery,
-    filteredTasks,
-    taskStatus,
-    taskDetails,
-    latestTaskSelection,
+    routineQuery,
+    setRoutineQuery,
+    filteredRoutines,
+    routineStatus,
+    routineDetails,
+    latestRoutineSelection,
     lastUserMessageSeq,
-    ensureTasksLoaded,
-    createTaskEvent,
-    handleTaskSelect,
-    loadTaskDetail,
-    parseTaskSelectionPayload,
-    isTaskSelection
-  } = useTaskEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
+    ensureRoutinesLoaded,
+    createRoutineEvent,
+    handleRoutineSelect,
+    loadRoutineDetail,
+    parseRoutineSelectionPayload,
+    isRoutineSelection
+  } = useRoutineEvents({ threadId, displayEvents, onAddEvent: addEvent, scrollToBottom })
   useAutoTitle({ threadId, events: threadMessages })
 
-  const taskValidationById = useMemo(() => {
-    const map: Record<string, TaskValidationResult> = {}
-    Object.entries(taskDetails).forEach(([taskId, detail]) => {
-      map[taskId] = validateTask(detail?.nodes as any ?? [], detail?.edges as any ?? [])
+  const routineValidationById = useMemo(() => {
+    const map: Record<string, RoutineValidationResult> = {}
+    Object.entries(routineDetails).forEach(([routineId, detail]) => {
+      map[routineId] = validateRoutine(detail?.nodes as any ?? [], detail?.edges as any ?? [])
     })
     return map
-  }, [taskDetails])
+  }, [routineDetails])
 
-  const validationMessage = useCallback((validation?: TaskValidationResult) => {
+  const validationMessage = useCallback((validation?: RoutineValidationResult) => {
     if (!validation || validation.errors.length === 0) return ''
-    return validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this task'
+    return validation.errors.map((e) => e.message).join(' · ') || 'Fix validation errors to run this routine'
   }, [])
 
-  const isTaskSearchOpen = useMemo(
-    () => events.some(ev => ev.type === 'task' && !isTaskSelection(ev)),
-    [events, isTaskSelection]
+  const isRoutineSearchOpen = useMemo(
+    () => events.some(ev => (ev.type === 'routine' || ev.type === 'task') && !isRoutineSelection(ev)),
+    [events, isRoutineSelection]
   )
-  const selectedTaskId = useMemo(() => latestTaskSelection?.taskId ?? null, [latestTaskSelection])
+  const selectedRoutineId = useMemo(
+    () => latestRoutineSelection?.routineId ?? null,
+    [latestRoutineSelection]
+  )
 
-  const dismissTaskSearch = useCallback(() => {
-    setEvents(prev => prev.filter(ev => !(ev.type === 'task' && !isTaskSelection(ev))))
-    setTaskQuery('')
-  }, [isTaskSelection, setTaskQuery])
+  const dismissRoutineSearch = useCallback(() => {
+    setEvents(prev => prev.filter(ev => !((ev.type === 'routine' || ev.type === 'task') && !isRoutineSelection(ev))))
+    setRoutineQuery('')
+  }, [isRoutineSelection, setRoutineQuery])
 
-  const mergeRunLists = useCallback((existing: TaskRunMeta[], incoming: TaskRunMeta[]) => {
+  const mergeRunLists = useCallback((existing: RoutineRunMeta[], incoming: RoutineRunMeta[]) => {
     // Single-run rule: keep the first known run and ignore later ones.
     if (existing.length > 0) return existing
     if (incoming.length > 0) return [incoming[0]]
@@ -166,22 +172,22 @@ const ChatInterface = () => {
     scrollToBottom
   })
 
-  const beginTaskRun = useCallback(
+  const beginRoutineRun = useCallback(
     async ({
-      taskId,
-      taskTitle,
+      routineId,
+      routineTitle,
       sourceEventId,
       messageId
-    }: { taskId: string; taskTitle: string; sourceEventId?: string; messageId?: string }) => {
-      if (!threadId || !taskId) return
+    }: { routineId: string; routineTitle: string; sourceEventId?: string; messageId?: string }) => {
+      if (!threadId || !routineId) return
       if (messageId && (cardRuns[messageId]?.length ?? 0) > 0) return
-      const key = messageId ?? `${taskId}:${sourceEventId ?? 'na'}`
+      const key = messageId ?? `${routineId}:${sourceEventId ?? 'na'}`
       if (pendingRuns[key]) return
 
       const fetchDetail = async () => {
-        let detail = taskDetails[taskId]
+        let detail = routineDetails[routineId]
         if (!detail || detail.status === 'loading') {
-          const res = await loadTaskDetail(taskId)
+          const res = await loadRoutineDetail(routineId)
           if (res) detail = { nodes: res.nodes, edges: res.edges, status: res.status }
         }
         return detail
@@ -190,12 +196,12 @@ const ChatInterface = () => {
       const detail = await fetchDetail()
       const nodes = detail?.nodes as any ?? []
       const edges = detail?.edges as any ?? []
-      const validation = validateTask(nodes, edges)
+      const validation = validateRoutine(nodes, edges)
 
-      setTaskPreflight(prev => ({ ...prev, [taskId]: validation.errors.length > 0 ? validation : null }))
+      setRoutinePreflight(prev => ({ ...prev, [routineId]: validation.errors.length > 0 ? validation : null }))
 
       if (validation.errors.length > 0) {
-        const message = validationMessage(validation) || 'Fix validation errors to run this task'
+        const message = validationMessage(validation) || 'Fix validation errors to run this routine'
         setRunErrors(prev => ({ ...prev, [key]: message }))
         return
       }
@@ -203,17 +209,17 @@ const ChatInterface = () => {
 
       setPendingRuns(prev => ({ ...prev, [key]: true }))
       try {
-        const res = await startRun(taskId, threadId)
+        const res = await startRun(routineId, threadId)
         upsertRun(res.run, res.nodeRuns)
         if (messageId) {
           const existingRuns = cardRuns[messageId] ?? []
           if (existingRuns.length === 0) {
-            const meta: TaskRunMeta = {
+            const meta: RoutineRunMeta = {
               runId: res.run.id,
               runNumber: 1,
-              taskId,
+              routineId,
               status: res.run.status,
-              nodeCount: taskDetails[taskId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
+              nodeCount: routineDetails[routineId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
               startedAt: res.run.startedAt ?? res.run.createdAt,
               finishedAt: res.run.finishedAt,
               sourceEventId
@@ -222,11 +228,11 @@ const ChatInterface = () => {
             setExpandedRunId(threadId, messageId, res.run.id)
           }
         }
-        const payload: TaskRunEventPayload = {
+        const payload: RoutineRunEventPayload = {
           runId: res.run.id,
-          taskId,
-          taskTitle,
-          nodeCount: taskDetails[taskId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
+          routineId,
+          routineTitle,
+          nodeCount: routineDetails[routineId]?.nodes?.length ?? res.nodeRuns?.length ?? undefined,
           status: res.run.status,
           runStatus: res.run.status,
           startedAt: res.run.startedAt ?? res.run.createdAt,
@@ -238,7 +244,7 @@ const ChatInterface = () => {
         const createdRunEvent = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
           method: 'POST',
           body: JSON.stringify({
-            type: 'task_run',
+            type: 'routine_run',
             role: 'system',
             content: '',
             payload
@@ -251,18 +257,18 @@ const ChatInterface = () => {
         setRunErrors(prev => ({ ...prev, [key]: err?.message ?? 'Failed to start run' }))
       } finally {
         setPendingRuns(prev => ({ ...prev, [key]: false }))
-        setTaskPreflight(prev => ({ ...prev, [taskId]: null }))
+        setRoutinePreflight(prev => ({ ...prev, [routineId]: null }))
       }
     },
     [
       threadId,
       pendingRuns,
-      taskDetails,
+      routineDetails,
       addEvent,
       scrollToBottom,
       upsertRun,
       validationMessage,
-      loadTaskDetail,
+      loadRoutineDetail,
       cardRuns,
       addRunToMessage,
       setExpandedRunId
@@ -347,34 +353,36 @@ const ChatInterface = () => {
     })()
   }, [events, status, threadId])
 
-  // Fold any run events into their matching task selection card.
+  // Fold any run events into their matching routine selection card.
   useEffect(() => {
     if (!threadId) return
     const selectionEvents = events.filter(e => {
-      const payload = parseTaskSelectionPayload(e)
-      return !!payload && payload.kind === 'task-selection'
+      const payload = parseRoutineSelectionPayload(e)
+      return !!payload && (payload.kind === 'routine-selection' || payload.kind === 'task-selection')
     })
     const selectionById = new Map<string, ThreadEvent>()
-    const selectionByTask: Record<string, ThreadEvent[]> = {}
+    const selectionByRoutine: Record<string, ThreadEvent[]> = {}
     selectionEvents.forEach(ev => {
       selectionById.set(ev.id, ev)
-      const payload = parseTaskSelectionPayload(ev)
-      if (payload?.taskId) {
-        selectionByTask[payload.taskId] = [...(selectionByTask[payload.taskId] ?? []), ev]
+      const payload = parseRoutineSelectionPayload(ev)
+      if (payload?.routineId) {
+        selectionByRoutine[payload.routineId] = [...(selectionByRoutine[payload.routineId] ?? []), ev]
       }
     })
 
-    const nextRuns: Record<string, TaskRunMeta[]> = {}
+    const nextRuns: Record<string, RoutineRunMeta[]> = {}
     const counts: Record<string, number> = {}
 
     events.forEach(ev => {
-      if (ev.type !== 'task_run') return
+      if (ev.type !== 'routine_run' && ev.type !== 'task_run') return
       const payload = parseRunPayload(ev)
       if (!payload?.runId) return
       const selectionId = (() => {
         if (payload.sourceEventId && selectionById.has(payload.sourceEventId)) return payload.sourceEventId
-        if (payload.taskId && selectionByTask[payload.taskId]) {
-          const earlier = selectionByTask[payload.taskId].filter(sel => sel.seq <= ev.seq).sort((a, b) => b.seq - a.seq)
+        if (payload.routineId && selectionByRoutine[payload.routineId]) {
+          const earlier = selectionByRoutine[payload.routineId]
+            .filter(sel => sel.seq <= ev.seq)
+            .sort((a, b) => b.seq - a.seq)
           if (earlier.length > 0) return earlier[0].id
         }
         return null
@@ -384,10 +392,10 @@ const ChatInterface = () => {
       if (existing.length > 0) return
       const baseCount = Math.max(existing.length, counts[selectionId] ?? 0)
       const runNumber = baseCount + 1
-      const meta: TaskRunMeta = {
+      const meta: RoutineRunMeta = {
         runId: payload.runId,
         runNumber,
-        taskId: payload.taskId,
+        routineId: payload.routineId,
         status: payload.status ?? payload.runStatus,
         nodeCount: payload.nodeCount,
         startedAt: payload.startedAt ?? payload.runStartedAt ?? ev.createdAt,
@@ -402,7 +410,7 @@ const ChatInterface = () => {
         upsertRun(
           {
             id: payload.runId,
-            taskId: payload.taskId ?? '',
+            routineId: payload.routineId ?? '',
             threadId: ev.threadId,
             status: payload.status ?? payload.runStatus ?? 'queued',
             createdAt: payload.startedAt ?? ev.createdAt,
@@ -422,14 +430,24 @@ const ChatInterface = () => {
       if (unchanged) return
       setRunsForMessage(threadId, messageId, runList)
     })
-  }, [events, threadId, parseRunPayload, parseTaskSelectionPayload, cardRuns, mergeRunLists, runs, upsertRun, setRunsForMessage])
+  }, [
+    events,
+    threadId,
+    parseRunPayload,
+    parseRoutineSelectionPayload,
+    cardRuns,
+    mergeRunLists,
+    runs,
+    upsertRun,
+    setRunsForMessage
+  ])
 
   const sendMessage = async (text: string) => {
     if (!threadId) return
     const content = text.trim()
     if (!content) return
 
-    if (isTaskSearchOpen && !selectedTaskId) dismissTaskSearch()
+    if (isRoutineSearchOpen && !selectedRoutineId) dismissRoutineSearch()
 
     try {
       const createdUser = await apiFetch<ThreadEvent>(`/thread/${threadId}/event`, {
@@ -456,11 +474,11 @@ const ChatInterface = () => {
   }
 
   useEffect(() => {
-    if (!isTaskSearchOpen || selectedTaskId) return
+    if (!isRoutineSearchOpen || selectedRoutineId) return
     const lastEvent = events.length > 0 ? events[events.length - 1] : null
     if (!lastEvent) return
-    if (lastEvent.type === 'message') dismissTaskSearch()
-  }, [events, dismissTaskSearch, isTaskSearchOpen, selectedTaskId])
+    if (lastEvent.type === 'message') dismissRoutineSearch()
+  }, [events, dismissRoutineSearch, isRoutineSearchOpen, selectedRoutineId])
 
   return (
     <>
@@ -472,35 +490,37 @@ const ChatInterface = () => {
           {status === 'error' && <div>Failed to load messages.</div>}
 
           {events.map(e => {
-            if (e.type === 'task_run') {
+            if (e.type === 'routine_run' || e.type === 'task_run') {
               const payload = parseRunPayload(e)
-              const detail = payload?.taskId ? taskDetails[payload.taskId] : undefined
-              const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
+              const detail = payload?.routineId ? routineDetails[payload.routineId] : undefined
+              const validation = payload?.routineId ? routineValidationById[payload.routineId] : undefined
               const runDisabledReason =
                 detail?.status === 'idle' && validation && validation.errors.length > 0
-                  ? validationMessage(validation) || 'Fix validation errors to run this task'
+                  ? validationMessage(validation) || 'Fix validation errors to run this routine'
                   : ''
               return (
-                <TaskRunTranscript
+                <RoutineRunTranscript
                   key={e.id}
                   event={e}
                   nodes={detail?.nodes}
-                  taskStatus={detail?.status}
-                  onEnsureTaskLoaded={payload?.taskId ? loadTaskDetail : undefined}
+                  routineStatus={detail?.status}
+                  onEnsureRoutineLoaded={payload?.routineId ? loadRoutineDetail : undefined}
                   runDisabledReason={runDisabledReason || undefined}
                   onRunAgain={undefined}
                 />
               )
             }
 
-            if (e.type === 'task') {
-              const payload = parseTaskSelectionPayload(e)
+            if (e.type === 'routine' || e.type === 'task') {
+              const payload = parseRoutineSelectionPayload(e)
 
-              if (payload?.kind === 'task-selection') {
-                const detail = payload.taskId ? taskDetails[payload.taskId] : undefined
-                const validation = payload?.taskId ? taskValidationById[payload.taskId] : undefined
-                const preflightResult = payload?.taskId ? taskPreflight[payload.taskId] : null
-                const selectionKey = payload.taskId ? `${payload.taskId}:${e.id}` : e.id
+              if (payload?.kind === 'routine-selection' || payload?.kind === 'task-selection') {
+                const routineId = payload.routineId ?? payload.taskId
+                const routineTitle = payload.routineTitle ?? payload.taskTitle ?? ''
+                const detail = routineId ? routineDetails[routineId] : undefined
+                const validation = routineId ? routineValidationById[routineId] : undefined
+                const preflightResult = routineId ? routinePreflight[routineId] : null
+                const selectionKey = routineId ? `${routineId}:${e.id}` : e.id
                 const pending = pendingRuns[selectionKey]
                 const error = runErrors[selectionKey]
                 const messageRuns = cardRuns[e.id] ?? []
@@ -512,21 +532,21 @@ const ChatInterface = () => {
                 const runPending = pending
 
                 return (
-                  <TaskMessageCard
+                  <RoutineMessageCard
                     key={e.id}
                     event={e}
-                    taskId={payload.taskId}
-                    taskTitle={payload.taskTitle ?? ''}
+                    routineId={routineId}
+                    routineTitle={routineTitle}
                     nodes={detail?.nodes}
                     nodeCount={detail?.nodes?.length}
                     runs={messageRuns}
-                    onEnsureTaskLoaded={payload.taskId ? loadTaskDetail : undefined}
-                    onRunTask={
-                      payload.taskId
+                    onEnsureRoutineLoaded={routineId ? loadRoutineDetail : undefined}
+                    onRunRoutine={
+                      routineId
                         ? () =>
-                            beginTaskRun({
-                              taskId: payload.taskId!,
-                              taskTitle: payload.taskTitle ?? '',
+                            beginRoutineRun({
+                              routineId,
+                              routineTitle,
                               sourceEventId: e.id,
                               messageId: e.id
                             })
@@ -537,15 +557,15 @@ const ChatInterface = () => {
                     runPending={runPending}
                     runError={error}
                     validationResult={preflightResult ?? validation ?? null}
-                    onOpenTask={
-                      payload.taskId
-                        ? () => router.push(`/task/${payload.taskId}`)
+                    onOpenRoutine={
+                      routineId
+                        ? () => router.push(`/routine/${routineId}`)
                         : undefined
                     }
                     onFocusNode={
-                      payload.taskId
+                      routineId
                         ? (nodeId) =>
-                            router.push(`/task/${payload.taskId}?focusNode=${encodeURIComponent(nodeId)}`)
+                            router.push(`/routine/${routineId}?focusNode=${encodeURIComponent(nodeId)}`)
                         : undefined
                     }
                   />
@@ -553,24 +573,28 @@ const ChatInterface = () => {
               }
 
               // Hide search bubbles superseded by a later selection.
-              if (latestTaskSelection && e.seq < latestTaskSelection.seq) {
+              if (latestRoutineSelection && e.seq < latestRoutineSelection.seq) {
                 return null
               }
 
               // Hide if a user message occurred after this search and before any selection.
-              if (lastUserMessageSeq && lastUserMessageSeq > e.seq && (!latestTaskSelection || lastUserMessageSeq < latestTaskSelection.seq)) {
+              if (
+                lastUserMessageSeq &&
+                lastUserMessageSeq > e.seq &&
+                (!latestRoutineSelection || lastUserMessageSeq < latestRoutineSelection.seq)
+              ) {
                 return null
               }
 
               return (
-                <TaskSearchBubble
+                <RoutineSearchBubble
                   key={e.id}
-                  query={taskQuery}
-                  tasks={filteredTasks}
-                  loading={taskStatus === 'loading'}
-                  error={taskStatus === 'error'}
-                  onQueryChange={setTaskQuery}
-                  onSelect={handleTaskSelect}
+                  query={routineQuery}
+                  routines={filteredRoutines}
+                  loading={routineStatus === 'loading'}
+                  error={routineStatus === 'error'}
+                  onQueryChange={setRoutineQuery}
+                  onSelect={handleRoutineSelect}
                 />
               )
             }
@@ -588,9 +612,9 @@ const ChatInterface = () => {
         <div className={styles.fadeAfter} />
         <Chatbar
           onSubmit={sendMessage}
-          onTaskClick={() => {
-            void ensureTasksLoaded()
-            void createTaskEvent()
+          onRoutineClick={() => {
+            void ensureRoutinesLoaded()
+            void createRoutineEvent()
           }}
         />
         <div className={styles.checkInfoToast}>

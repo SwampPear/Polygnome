@@ -169,32 +169,32 @@ export const ThreadNameInput = () => {
   return <NameInput load={load} save={save} externalValue={thread?.title} />
 }
 
-type Task = {
+type Routine = {
   id: string
   title: string
 }
 
-export const TaskNameInput = () => {
+export const RoutineNameInput = () => {
   const params = useParams<{ slug: string }>()
-  const taskId = useMemo(() => params?.slug ?? '', [params])
+  const routineId = useMemo(() => params?.slug ?? '', [params])
 
   const load = useMemo(() => {
-    if (!taskId) return undefined
+    if (!routineId) return undefined
     return async () => {
-      const res = await apiFetch<{ task: Task }>(`/task/${taskId}`, { method: 'GET' })
-      return res?.task?.title ?? null
+      const res = await apiFetch<{ routine: Routine }>(`/routine/${routineId}`, { method: 'GET' })
+      return res?.routine?.title ?? null
     }
-  }, [taskId])
+  }, [routineId])
 
   const save = useMemo(() => {
-    if (!taskId) return undefined
+    if (!routineId) return undefined
     return async (next: string) => {
-      const res = await apiFetch(`/task/${taskId}`, {
+      await apiFetch(`/routine/${routineId}`, {
         method: 'PATCH',
         body: JSON.stringify({ title: next })
       })
     }
-  }, [taskId])
+  }, [routineId])
 
   return <NameInput load={load} save={save} />
 }

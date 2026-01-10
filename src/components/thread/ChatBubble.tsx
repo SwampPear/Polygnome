@@ -2,43 +2,43 @@
 
 import { CopyIcon, XIcon } from '@/components/icon/Icon'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
-import { TaskValidationResult } from '@/lib/task/validate'
+import { RoutineValidationResult } from '@/lib/routine/validate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ChatMessage from './ChatMessage'
 import styles from './ChatBubble.module.css'
-import TaskRunValidationSummary from './task-run/TaskRunValidationSummary'
+import RoutineRunValidationSummary from './routine-run/RoutineRunValidationSummary'
 
-type TaskOption = {
+type RoutineOption = {
   id: string
   title: string
 }
 
-type TaskSearchBubbleProps = {
+type RoutineSearchBubbleProps = {
   query: string
-  tasks: TaskOption[]
+  routines: RoutineOption[]
   loading: boolean
   error: boolean
   onQueryChange: (value: string) => void
-  onSelect: (task: TaskOption) => void
+  onSelect: (routine: RoutineOption) => void
   onClose?: () => void
 }
 
-type TaskSelectionBubbleProps = {
-  taskId?: string
-  taskTitle: string
-  onEnsureTaskLoaded?: (taskId: string) => void
-  onRunTask?: () => void
+type RoutineSelectionBubbleProps = {
+  routineId?: string
+  routineTitle: string
+  onEnsureRoutineLoaded?: (routineId: string) => void
+  onRunRoutine?: () => void
   runLabel?: string
   runDisabled?: boolean
   runPending?: boolean
   runError?: string | null
-  validationResult?: TaskValidationResult | null
-  onOpenTask?: () => void
+  validationResult?: RoutineValidationResult | null
+  onOpenRoutine?: () => void
   onFocusNode?: (nodeId: string) => void
 }
 
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
-  const role = (e.role ?? 'assistant') as 'user' | 'assistant' | 'system' | 'task'
+  const role = (e.role ?? 'assistant') as 'user' | 'assistant' | 'system' | 'task' | 'routine'
   const isAssistant = role === 'assistant'
   const [copyVisible, setCopyVisible] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -104,44 +104,44 @@ export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
   )
 }
 
-export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
+export const RoutineSearchBubble = (props: RoutineSearchBubbleProps) => {
   return (
-    <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
-      <div className={`${styles.content} ${styles.taskSearch}`}>
-        <div className={styles.taskSearchHeader}>
-          <span className={styles.taskSearchTitle}>Search tasks</span>
+    <div className={`${styles.wrapper} ${styles.routineSearchWrapper}`}>
+      <div className={`${styles.content} ${styles.routineSearch}`}>
+        <div className={styles.routineSearchHeader}>
+          <span className={styles.routineSearchTitle}>Search routines</span>
           {props.onClose && (
-            <button className={styles.taskSearchClose} type="button" onClick={props.onClose} aria-label="Close">
-              <XIcon className={styles.taskSearchCloseIcon} />
+            <button className={styles.routineSearchClose} type="button" onClick={props.onClose} aria-label="Close">
+              <XIcon className={styles.routineSearchCloseIcon} />
             </button>
           )}
         </div>
         <input
-          className={styles.taskSearchInput}
-          placeholder="Find a task…"
+          className={styles.routineSearchInput}
+          placeholder="Find a routine…"
           type="search"
           value={props.query}
           onChange={e => props.onQueryChange(e.target.value)}
         />
-        <div className={styles.taskSearchHint}>Link an existing task to this thread.</div>
+        <div className={styles.routineSearchHint}>Link an existing routine to this thread.</div>
 
-        <div className={styles.taskSearchList}>
-          {props.loading && <div className={styles.taskSearchHint}>Loading tasks…</div>}
-          {props.error && <div className={styles.taskSearchError}>Failed to load tasks.</div>}
-          {!props.loading && !props.error && props.tasks.length === 0 && (
-            <div className={styles.taskSearchHint}>No tasks yet.</div>
+        <div className={styles.routineSearchList}>
+          {props.loading && <div className={styles.routineSearchHint}>Loading routines…</div>}
+          {props.error && <div className={styles.routineSearchError}>Failed to load routines.</div>}
+          {!props.loading && !props.error && props.routines.length === 0 && (
+            <div className={styles.routineSearchHint}>No routines yet.</div>
           )}
           {!props.loading &&
             !props.error &&
-            props.tasks.map(t => (
+            props.routines.map(r => (
               <button
-                key={t.id}
-                className={styles.taskSearchRow}
+                key={r.id}
+                className={styles.routineSearchRow}
                 type="button"
-                onClick={() => props.onSelect(t)}
+                onClick={() => props.onSelect(r)}
               >
-                <div className={styles.taskSearchRowTitle}>{t.title?.trim() || 'Untitled task'}</div>
-                <div className={styles.taskSearchSelect}>Select</div>
+                <div className={styles.routineSearchRowTitle}>{r.title?.trim() || 'Untitled routine'}</div>
+                <div className={styles.routineSearchSelect}>Select</div>
               </button>
             ))}
         </div>
@@ -150,54 +150,54 @@ export const TaskSearchBubble = (props: TaskSearchBubbleProps) => {
   )
 }
 
-export const TaskSelectionBubble = ({
-  taskId,
-  taskTitle,
-  onEnsureTaskLoaded,
-  onRunTask,
+export const RoutineSelectionBubble = ({
+  routineId,
+  routineTitle,
+  onEnsureRoutineLoaded,
+  onRunRoutine,
   runLabel,
   runDisabled,
   runPending,
   runError,
   validationResult,
-  onOpenTask,
+  onOpenRoutine,
   onFocusNode
-}: TaskSelectionBubbleProps) => {
+}: RoutineSelectionBubbleProps) => {
   const ensuredRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!taskId || !onEnsureTaskLoaded) return
-    const alreadyEnsured = ensuredRef.current === taskId
+    if (!routineId || !onEnsureRoutineLoaded) return
+    const alreadyEnsured = ensuredRef.current === routineId
     if (!alreadyEnsured) {
-      ensuredRef.current = taskId
-      onEnsureTaskLoaded(taskId)
+      ensuredRef.current = routineId
+      onEnsureRoutineLoaded(routineId)
     }
-  }, [taskId, onEnsureTaskLoaded])
+  }, [routineId, onEnsureRoutineLoaded])
 
-  const showRun = !!onRunTask
-  const buttonLabel = runPending ? 'Starting…' : runLabel ?? 'Run task'
+  const showRun = !!onRunRoutine
+  const buttonLabel = runPending ? 'Starting…' : runLabel ?? 'Run routine'
 
   return (
-    <div className={`${styles.wrapper} ${styles.taskSearchWrapper}`}>
-      <div className={`${styles.content} ${styles.taskSelection}`}>
-        <div className={styles.taskSearchHeader}>
-          <span className={styles.taskSearchTitle}>{taskTitle || 'Untitled task'}</span>
+    <div className={`${styles.wrapper} ${styles.routineSearchWrapper}`}>
+      <div className={`${styles.content} ${styles.routineSelection}`}>
+        <div className={styles.routineSearchHeader}>
+          <span className={styles.routineSearchTitle}>{routineTitle || 'Untitled routine'}</span>
         </div>
         {showRun && (
           <div className={styles.runRow}>
             <button
               type='button'
               className={styles.runButton}
-              onClick={onRunTask}
+              onClick={onRunRoutine}
               disabled={runDisabled || runPending}
-              title={runDisabled ? (runError || 'Fix validation errors to run this task') : undefined}
+              title={runDisabled ? (runError || 'Fix validation errors to run this routine') : undefined}
             >
               {buttonLabel}
             </button>
             {runError && <div className={styles.runError}>{runError}</div>}
             {validationResult && validationResult.errors.length > 0 && (
-              <TaskRunValidationSummary
+              <RoutineRunValidationSummary
                 result={validationResult}
-                onOpenTask={onOpenTask}
+                onOpenRoutine={onOpenRoutine}
                 onFocusNode={onFocusNode}
               />
             )}

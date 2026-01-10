@@ -22,8 +22,8 @@ const IconButton = (props: {
   )
 }
 
-// Button for adding new task to thread interface.
-const TaskButton = (props: {
+// Button for adding new routine to thread interface.
+const RoutineButton = (props: {
   onClick?: () => void
 }) => {
   return (
@@ -49,15 +49,15 @@ const SendButton = (props: {
   )
 }
 
-// Peripheral chatbar functions like sending a message or adding a task.
+// Peripheral chatbar functions like sending a message or adding a routine.
 const Controls = (props: {
   hasText: boolean
-  onTaskButton?: () => void
+  onRoutineButton?: () => void
   onSendButton?: () => void
 }) => {
   return (
     <div className={styles.wrapper}>
-      <TaskButton onClick={props.onTaskButton} />
+      <RoutineButton onClick={props.onRoutineButton} />
       <div style={{ flex: 1 }} />
       <SendButton hasText={props.hasText} onClick={props.onSendButton} />
     </div>

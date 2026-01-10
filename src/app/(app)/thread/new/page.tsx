@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/components/auth/AuthProvider'
 import AuthMenu from '@/components/layout/menu/auth/AuthMenu'
-import { TaskSearchBubble } from '@/components/thread/ChatBubble'
+import { RoutineSearchBubble } from '@/components/thread/ChatBubble'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
@@ -11,13 +11,14 @@ import { useTypewriter } from '../../../../components/thread/chatbar/useTypewrit
 import ChatBar from '../../../../components/thread/chatbar/Chatbar'
 import styles from './page.module.css'
 
-type TaskSummary = {
+type RoutineSummary = {
   id: string
   title: string
 }
 
-type GetTasksResponse = {
-  tasks: TaskSummary[]
+type GetRoutinesResponse = {
+  routines: RoutineSummary[]
+  tasks?: RoutineSummary[]
 }
 
 const CTA_PHRASES = [
@@ -33,33 +34,34 @@ const Page = () => {
   const router = useRouter()
   const { status } = useAuth()
   const [isCreating, setIsCreating] = useState(false)
-  const [showTaskSearch, setShowTaskSearch] = useState(false)
-  const [taskOptions, setTaskOptions] = useState<TaskSummary[]>([])
-  const [taskStatus, setTaskStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-  const [taskQuery, setTaskQuery] = useState('')
-  const taskLoadRef = useRef(false)
+  const [showRoutineSearch, setShowRoutineSearch] = useState(false)
+  const [routineOptions, setRoutineOptions] = useState<RoutineSummary[]>([])
+  const [routineStatus, setRoutineStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [routineQuery, setRoutineQuery] = useState('')
+  const routineLoadRef = useRef(false)
   const { text: ctaText } = useTypewriter(CTA_PHRASES)
 
-  const filteredTasks = useMemo(() => {
-    const q = taskQuery.trim().toLowerCase()
-    if (!q) return taskOptions
-    return taskOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
-  }, [taskOptions, taskQuery])
+  const filteredRoutines = useMemo(() => {
+    const q = routineQuery.trim().toLowerCase()
+    if (!q) return routineOptions
+    return routineOptions.filter(t => (t.title ?? '').toLowerCase().includes(q))
+  }, [routineOptions, routineQuery])
 
   useEffect(() => {
     if (status === 'guest') router.replace('/auth/login')
   }, [status, router])
 
-  const ensureTasksLoaded = useCallback(async () => {
-    if (taskLoadRef.current) return
-    taskLoadRef.current = true
-    setTaskStatus('loading')
+  const ensureRoutinesLoaded = useCallback(async () => {
+    if (routineLoadRef.current) return
+    routineLoadRef.current = true
+    setRoutineStatus('loading')
     try {
-      const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
-      setTaskOptions(Array.isArray(res.tasks) ? res.tasks : [])
-      setTaskStatus('idle')
+      const res = await apiFetch<GetRoutinesResponse>('/routine', { method: 'GET' })
+      const routines = Array.isArray(res.routines) ? res.routines : Array.isArray(res.tasks) ? res.tasks : []
+      setRoutineOptions(routines)
+      setRoutineStatus('idle')
     } catch {
-      setTaskStatus('error')
+      setRoutineStatus('error')
     }
   }, [])
 
@@ -87,8 +89,8 @@ const Page = () => {
     [router, isCreating]
   )
 
-  const createThreadWithTask = useCallback(
-    async (task: TaskSummary) => {
+  const createThreadWithRoutine = useCallback(
+    async (routine: RoutineSummary) => {
       if (isCreating) return
       setIsCreating(true)
 
@@ -97,12 +99,12 @@ const Page = () => {
           method: 'POST',
           body: JSON.stringify({
             message: '',
-            type: 'task',
+            type: 'routine',
             role: 'system',
             payload: {
-              kind: 'task-selection',
-              taskId: task.id,
-              taskTitle: task.title ?? ''
+              kind: 'routine-selection',
+              routineId: routine.id,
+              routineTitle: routine.title ?? ''
             }
           })
         })
@@ -134,27 +136,27 @@ const Page = () => {
             </span>
           </div>
 
-          {showTaskSearch && (
-            <TaskSearchBubble
-              query={taskQuery}
-              tasks={filteredTasks}
-              loading={taskStatus === 'loading'}
-              error={taskStatus === 'error'}
-              onQueryChange={setTaskQuery}
-              onSelect={t => {
-                setShowTaskSearch(false)
-                void createThreadWithTask(t)
+          {showRoutineSearch && (
+            <RoutineSearchBubble
+              query={routineQuery}
+              routines={filteredRoutines}
+              loading={routineStatus === 'loading'}
+              error={routineStatus === 'error'}
+              onQueryChange={setRoutineQuery}
+              onSelect={r => {
+                setShowRoutineSearch(false)
+                void createThreadWithRoutine(r)
               }}
-              onClose={() => setShowTaskSearch(false)}
+              onClose={() => setShowRoutineSearch(false)}
             />
           )}
 
           <ChatBar
             disabled={isCreating}
             onSubmit={createThread}
-            onTaskClick={() => {
-              void ensureTasksLoaded()
-              setShowTaskSearch(true)
+            onRoutineClick={() => {
+              void ensureRoutinesLoaded()
+              setShowRoutineSearch(true)
             }}
           />
         </div>

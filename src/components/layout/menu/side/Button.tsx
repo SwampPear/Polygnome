@@ -84,12 +84,12 @@ export const NewThreadLink = (props: { expanded: boolean }) => {
   )
 }
 
-type CreateTaskResponse = {
-  task: { id: string }
+type CreateRoutineResponse = {
+  routine: { id: string }
 }
 
-// Handles creation of a new task and redirect.
-export const NewTaskButton = (props: { expanded: boolean }) => {
+// Handles creation of a new routine and redirect.
+export const NewRoutineButton = (props: { expanded: boolean }) => {
   const { status } = useAuth()
   const router = useRouter()
   const [creating, setCreating] = useState(false)
@@ -97,7 +97,7 @@ export const NewTaskButton = (props: { expanded: boolean }) => {
   const onCreate = useCallback( async () => {
     if (creating) return
 
-    // Guests cannot create tasks; send them to login instead of hitting the API.
+    // Guests cannot create routines; send them to login instead of hitting the API.
     if (status !== 'authed') {
       router.push('/auth/login')
       return
@@ -106,28 +106,33 @@ export const NewTaskButton = (props: { expanded: boolean }) => {
     setCreating(true)
 
     try {
-      const res = await apiFetch<CreateTaskResponse>('/task', {
+      const res = await apiFetch<CreateRoutineResponse>('/routine', {
         method: 'POST',
-        body: JSON.stringify({ title: 'Untitled task' })
+        body: JSON.stringify({ title: 'Untitled routine' })
       })
 
-      const id = res?.task?.id ?? (res as any)?.task?.ID ?? (res as any)?.taskId ?? (res as any)?.id
+      const id =
+        res?.routine?.id ??
+        (res as any)?.routine?.ID ??
+        (res as any)?.routineId ??
+        (res as any)?.id ??
+        (res as any)?.task?.id
       if (!id) {
-        const message = (res as any)?.message ?? 'Failed to create task'
+        const message = (res as any)?.message ?? 'Failed to create routine'
         throw new Error(message)
       }
 
-      router.push(`/task/${id}`)
+      router.push(`/routine/${id}`)
     } catch (err: any) {
       // surface a friendlier error instead of an unhandled throw
-      alert(err?.message ?? 'Failed to create task')
+      alert(err?.message ?? 'Failed to create routine')
     } finally {
       setCreating(false)
     }
   }, [creating, router, status])
 
   return (
-    <ExpandingButton onClick={onCreate} expanded={props.expanded} text="New Task" cmd="T">
+    <ExpandingButton onClick={onCreate} expanded={props.expanded} text="New Routine" cmd="R">
       <TaskIcon className={styles.icon} />
     </ExpandingButton>
   )

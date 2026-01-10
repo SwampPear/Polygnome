@@ -30,5 +30,5 @@ export const proxy = async (req: NextRequest) => {
 }
 
 export const config = {
-  matcher: ['/thread/:path*', '/task/:path*']
+  matcher: ['/thread/:path*', '/routine/:path*', '/task/:path*']
 }

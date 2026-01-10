@@ -10,7 +10,7 @@ const MAX_TEXTAREA_PX = 180
 const Chatbar = (props: {
   disabled?: boolean
   onSubmit?: (message: string) => void
-  onTaskClick?: () => void
+  onRoutineClick?: () => void
 }) => {
   const [text, setText] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -76,7 +76,7 @@ const Chatbar = (props: {
               disabled={props.disabled}
             />
           </div>
-          <Controls hasText={hasText} onSendButton={send} onTaskButton={props.onTaskClick} />
+          <Controls hasText={hasText} onSendButton={send} onRoutineButton={props.onRoutineClick} />
         </div>
       </Frosted>
     </div>

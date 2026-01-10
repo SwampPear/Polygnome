@@ -3,11 +3,11 @@
 import { PlusIcon } from '@/components/icon/Icon'
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import Frosted from '@/components/ui/frosted/Frosted'
-import type { NodeType } from '@/lib/task/types'
-import { useTaskEditorStore } from '@/store/taskEditor.store'
+import type { NodeType } from '@/lib/routine/types'
+import { useRoutineEditorStore } from '@/store/routineEditor.store'
 import styles from './Toolbar.module.css'
 
-const RULE = 20 // must match TaskNode rule
+const RULE = 20 // must match RoutineNode rule
 
 const NODE_TYPES: DropdownItem<NodeType>[] = [
   { id: 'input', label: 'Input' },
@@ -16,9 +16,9 @@ const NODE_TYPES: DropdownItem<NodeType>[] = [
 ]
 
 const CreateNodeButton = () => {
-  const addNode = useTaskEditorStore((s) => s.addNode)
-  const viewport = useTaskEditorStore((s) => s.viewport)
-  const validation = useTaskEditorStore((s) => s.validation)
+  const addNode = useRoutineEditorStore((s) => s.addNode)
+  const viewport = useRoutineEditorStore((s) => s.viewport)
+  const validation = useRoutineEditorStore((s) => s.validation)
 
   const missingInput = validation.errors.some((e) => e.id === 'missing_input')
   const missingOutput = validation.errors.some((e) => e.id === 'missing_output')

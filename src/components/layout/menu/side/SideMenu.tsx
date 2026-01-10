@@ -6,11 +6,11 @@ import { useThreadStore } from '@/store/thread.store'
 import { useUIStore } from '@/store/ui.store'
 import { useEffect, useMemo, useState } from 'react'
 import Background from './Background'
-import { ContextMenuLink, NewTaskButton, NewThreadLink, ToggleMenuButton } from './Button'
+import { ContextMenuLink, NewRoutineButton, NewThreadLink, ToggleMenuButton } from './Button'
 import { Divider, Header, Logo } from './Elements'
 import styles from './SideMenu.module.css'
 
-type Task = {
+type Routine = {
   id: string
   title: string
   createdAt: string
@@ -21,8 +21,9 @@ type GetThreadsResponse = {
   threads: Thread[]
 }
 
-type GetTasksResponse = {
-  tasks: Task[]
+type GetRoutinesResponse = {
+  routines: Routine[]
+  tasks?: Routine[]
 }
 
 // Menu when not expanded.
@@ -32,7 +33,7 @@ const MenuClosed = (props: { open: boolean }) => {
       <ToggleMenuButton />
       <Divider open={props.open} />
       <NewThreadLink expanded={false} />
-      <NewTaskButton expanded={false} />
+      <NewRoutineButton expanded={false} />
       <div style={{ flex: 1 }} />
       <Logo />
     </div>
@@ -92,16 +93,16 @@ const ThreadsContainer = (props: { open: boolean }) => {
   )
 }
 
-// Menu container for user's tasks.
-const TasksContainer = (props: { open: boolean }) => {
-  const [tasks, setTasks] = useState<Task[]>([])
+// Menu container for user's routines.
+const RoutinesContainer = (props: { open: boolean }) => {
+  const [routines, setRoutines] = useState<Routine[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
-  const taskButtons = useMemo(() => {
-    return tasks
+  const routineButtons = useMemo(() => {
+    return routines
       .slice()
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-  }, [tasks])
+  }, [routines])
 
   useEffect(() => {
     if (!props.open) return
@@ -109,8 +110,9 @@ const TasksContainer = (props: { open: boolean }) => {
     const load = async () => {
       setStatus('loading')
       try {
-        const res = await apiFetch<GetTasksResponse>('/task', { method: 'GET' })
-        setTasks(Array.isArray(res.tasks) ? res.tasks : [])
+        const res = await apiFetch<GetRoutinesResponse>('/routine', { method: 'GET' })
+        const routines = Array.isArray(res.routines) ? res.routines : Array.isArray(res.tasks) ? res.tasks : []
+        setRoutines(routines)
         setStatus('idle')
       } catch {
         setStatus('error')
@@ -123,18 +125,18 @@ const TasksContainer = (props: { open: boolean }) => {
   return (
     <div className={styles.listContainer}>
       {status === 'loading' && <Header>Loading...</Header>}
-      {status === 'error' && <Header>Failed to load tasks.</Header>}
-      {status === 'idle' && tasks.length === 0 && <Header>No tasks yet.</Header>}
+      {status === 'error' && <Header>Failed to load routines.</Header>}
+      {status === 'idle' && routines.length === 0 && <Header>No routines yet.</Header>}
 
-      {taskButtons.map(t => (
+      {routineButtons.map(r => (
         <ContextMenuLink
-          key={t.id}
-          href={`/task/${t.id}`}
-          text={t.title?.trim() ? t.title : 'Untitled'}
+          key={r.id}
+          href={`/routine/${r.id}`}
+          text={r.title?.trim() ? r.title : 'Untitled'}
           onDelete={async () => {
-            await apiFetch(`/task/${t.id}`, { method: 'DELETE' })
+            await apiFetch(`/routine/${r.id}`, { method: 'DELETE' })
             // optimistic UI
-            setTasks(prev => prev.filter(x => x.id !== t.id))
+            setRoutines(prev => prev.filter(x => x.id !== r.id))
           }}
         />
       ))}
@@ -162,13 +164,13 @@ const MenuOpened = (props: { open: boolean }) => {
       <ToggleMenuButton />
       <Divider open={props.open} />
       <NewThreadLink expanded={true} />
-      <NewTaskButton expanded={true} />
+      <NewRoutineButton expanded={true} />
 
       <Header>Threads</Header>
       <ThreadsContainer open={props.open} />
 
-      <Header>Tasks</Header>
-      <TasksContainer open={props.open} />
+      <Header>Routines</Header>
+      <RoutinesContainer open={props.open} />
 
       <div style={{ flex: 1 }} />
       <Logo />

@@ -29,6 +29,7 @@
 
 .role_assistant,
 .role_system,
+.role_routine,
 .role_task {
   background: transparent;
 }
