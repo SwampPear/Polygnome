@@ -141,8 +141,7 @@ const buildContextMessages = (opts: ExecutionContextOptions) => {
           : ''
       const fallbackOutput = legacyOutput || metaOutput
       const contentParts = [event.content ?? '', codeOutputText || fallbackOutput].filter(Boolean)
-      const content = joinOutputs(contentParts)
-      if (!content) return []
+      const content = contentParts.length > 0 ? joinOutputs(contentParts) : ''
       return [
         {
           id: event.id,

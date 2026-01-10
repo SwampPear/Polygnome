@@ -20,7 +20,7 @@ import styles from './ChatInterface.module.css'
 import { useAssistantStream } from './hooks/useAssistantStream'
 import { useAutoTitle } from './hooks/useAutoTitle'
 import { useRoutineEvents } from './hooks/useRoutineEvents'
-import { buildModelMessages, messageEvents } from './utils'
+import { messageEvents } from './utils'
 
 type GetEventsResponse = {
   threadId: string
@@ -205,6 +205,18 @@ const ChatInterface = () => {
     scrollToBottom
   })
 
+  const buildContextMessages = useCallback(
+    (eventsForContext: ThreadEvent[]) => {
+      const runStore = useRunStore.getState()
+      return buildExecutionContext({
+        events: eventsForContext,
+        runsById: runStore.runs,
+        threadId
+      }).map(msg => ({ role: msg.role, content: msg.content }))
+    },
+    [threadId]
+  )
+
   const beginRoutineRun = useCallback(
     async ({
       routineId,
@@ -379,7 +391,7 @@ const ChatInterface = () => {
     autoRanRef.current = true
     beginPendingAssistant()
 
-    const modelMessages = buildModelMessages(events)
+    const modelMessages = buildContextMessages(eventsRef.current)
     void (async () => {
       try {
         await streamAssistant(modelMessages)
@@ -502,7 +514,8 @@ const ChatInterface = () => {
       // show pending instantly (same UX as initial auto-run)
       beginPendingAssistant()
 
-      const modelMessages = buildModelMessages([...events, createdUser])
+      const nextEvents = [...eventsRef.current, normalizeEventCodeOutputs(createdUser)]
+      const modelMessages = buildContextMessages(nextEvents)
       await streamAssistant(modelMessages)
     } catch (err: any) {
       setPendingAssistant({
