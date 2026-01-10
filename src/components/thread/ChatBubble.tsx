@@ -4,6 +4,7 @@ import { CopyIcon, XIcon } from '@/components/icon/Icon'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { RoutineValidationResult } from '@/lib/routine/validate'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import StreamingMarkdown from '@/components/markdown/StreamingMarkdown'
 import ChatMessage from './ChatMessage'
 import styles from './ChatBubble.module.css'
 import RoutineRunValidationSummary from './routine-run/RoutineRunValidationSummary'
@@ -67,11 +68,17 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
     }
   }, [isAssistant, e.content])
 
+  const contentNode = isAssistant ? (
+    <StreamingMarkdown text={e.content ?? ''} isStreaming={false} />
+  ) : (
+    e.content
+  )
+
   return (
     <div className={isAssistant ? styles.copyWrapper : undefined}>
       <ChatMessage
         role={role}
-        content={e.content ?? ''}
+        content={contentNode}
         muted={role === 'system'}
       />
       {isAssistant && !!e.content && (
@@ -95,10 +102,13 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
 }
 
 export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
+  // Pending assistant uses streaming markdown; final formatting + highlighting happens after stream ends.
+  const text = p.content || (p.status === 'streaming' ? '…' : '')
+
   return (
     <ChatMessage
       role='assistant'
-      content={p.content || (p.status === 'streaming' ? '…' : '')}
+      content={<StreamingMarkdown text={text} isStreaming={p.status === 'streaming'} />}
       muted
     />
   )

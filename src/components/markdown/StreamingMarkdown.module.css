@@ -1,0 +1,127 @@
+.markdown {
+  display: block;
+  color: inherit;
+  line-height: 1.55;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.markdown p {
+  margin: 0.35rem 0;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0.35rem 0 0.35rem 1.15rem;
+  padding: 0;
+}
+
+.markdown li {
+  margin: 0.15rem 0;
+}
+
+.markdown blockquote {
+  margin: 0.4rem 0;
+  padding: 0.1rem 0 0.1rem 0.85rem;
+  border-left: 2px solid rgba(240, 238, 233, 0.22);
+  color: rgba(243, 244, 246, 0.82);
+}
+
+.markdown hr {
+  border: none;
+  border-top: 1px solid rgba(240, 238, 233, 0.12);
+  margin: 0.75rem 0;
+}
+
+.link {
+  color: var(--warm-apricot);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(217, 139, 109, 0.35);
+  transition: color var(--anim-fast), border-color var(--anim-fast);
+}
+
+.link:hover {
+  color: var(--clouddancer-white);
+  border-color: rgba(240, 238, 233, 0.5);
+}
+
+.inlineCode {
+  font-family: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.92em;
+  background: rgba(55, 58, 54, 0.45);
+  border: 1px solid rgba(240, 238, 233, 0.12);
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+}
+
+.codeBlock {
+  margin: 0.5rem 0;
+  padding: 0.75rem 0.85rem;
+  background: rgba(18, 17, 17, 0.9);
+  border: 1px solid rgba(240, 238, 233, 0.12);
+  border-radius: calc(var(--border-radius) * 0.75);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.codeBlockInner {
+  font-family: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--clouddancer-white);
+}
+
+.codeBlockInner :global(.token.comment),
+.codeBlockInner :global(.token.prolog),
+.codeBlockInner :global(.token.doctype),
+.codeBlockInner :global(.token.cdata) {
+  color: #7f8c98;
+}
+
+.codeBlockInner :global(.token.punctuation) {
+  color: #b7bdc3;
+}
+
+.codeBlockInner :global(.token.property),
+.codeBlockInner :global(.token.tag),
+.codeBlockInner :global(.token.constant),
+.codeBlockInner :global(.token.symbol),
+.codeBlockInner :global(.token.deleted) {
+  color: #f08b7f;
+}
+
+.codeBlockInner :global(.token.boolean),
+.codeBlockInner :global(.token.number) {
+  color: #f3c96a;
+}
+
+.codeBlockInner :global(.token.selector),
+.codeBlockInner :global(.token.attr-name),
+.codeBlockInner :global(.token.string),
+.codeBlockInner :global(.token.char),
+.codeBlockInner :global(.token.builtin),
+.codeBlockInner :global(.token.inserted) {
+  color: #8fd0a0;
+}
+
+.codeBlockInner :global(.token.operator),
+.codeBlockInner :global(.token.entity),
+.codeBlockInner :global(.token.url),
+.codeBlockInner :global(.token.variable) {
+  color: #7fb4ff;
+}
+
+.codeBlockInner :global(.token.atrule),
+.codeBlockInner :global(.token.attr-value),
+.codeBlockInner :global(.token.function),
+.codeBlockInner :global(.token.class-name) {
+  color: #c59dff;
+}
+
+.codeBlockInner :global(.token.keyword) {
+  color: #ffb7d2;
+}
+
+.codeBlockInner :global(.token.regex),
+.codeBlockInner :global(.token.important) {
+  color: #f1a45b;
+}
