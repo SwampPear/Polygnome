@@ -1,10 +1,18 @@
 import { apiFetch, API_BASE_URL } from '@/lib/api/api'
+import type { ExecutionContextMessage } from '@/lib/thread/executionContext'
 import { RunEvent, RunStateResponse } from './runTypes'
 
-export async function startRun(routineId: string, threadId: string) {
+export async function startRun(
+  routineId: string,
+  threadId: string,
+  messageContext?: ExecutionContextMessage[]
+) {
   return await apiFetch<RunStateResponse>(`/routine/${routineId}/run`, {
     method: 'POST',
-    body: JSON.stringify({ threadId })
+    body: JSON.stringify({
+      threadId,
+      ...(messageContext && messageContext.length > 0 ? { messageContext } : {})
+    })
   })
 }
 

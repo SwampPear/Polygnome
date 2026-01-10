@@ -8,6 +8,7 @@ import { RoutineRunEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { startRun } from '@/lib/routine/runApi'
 import { RoutineRunStatus } from '@/lib/routine/runTypes'
 import { validateRoutine, type RoutineValidationResult } from '@/lib/routine/validate'
+import { buildExecutionContext } from '@/lib/thread/executionContext'
 import { Thread } from '@/lib/thread/types'
 import { useRunStore } from '@/store/run.store'
 import { RoutineRunMeta, useRoutineCardStore } from '@/store/routineCard.store'
@@ -62,6 +63,7 @@ const ChatInterface = () => {
   const router = useRouter()
 
   const [events, setEvents] = useState<ThreadEvent[]>([])
+  const eventsRef = useRef<ThreadEvent[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const runs = useRunStore(s => s.runs)
   const upsertRun = useRunStore(s => s.upsertRun)
@@ -86,7 +88,11 @@ const ChatInterface = () => {
   }, [])
 
   const addEvent = useCallback((event: ThreadEvent) => {
-    setEvents(prev => [...prev, normalizeEventCodeOutputs(event)])
+    setEvents(prev => {
+      const next = [...prev, normalizeEventCodeOutputs(event)]
+      eventsRef.current = next
+      return next
+    })
   }, [])
 
   const parseRunPayload = useCallback((e: ThreadEvent): RoutineRunEventPayload | null => {
@@ -236,7 +242,13 @@ const ChatInterface = () => {
 
       setPendingRuns(prev => ({ ...prev, [key]: true }))
       try {
-        const res = await startRun(routineId, threadId)
+        const runStore = useRunStore.getState()
+        const messageContext = buildExecutionContext({
+          events: eventsRef.current,
+          runsById: runStore.runs,
+          threadId
+        })
+        const res = await startRun(routineId, threadId, messageContext)
         upsertRun(res.run, res.nodeRuns)
         if (messageId) {
           const existingRuns = cardRuns[messageId] ?? []
@@ -314,6 +326,7 @@ const ChatInterface = () => {
         const loaded = Array.isArray(res.events) ? res.events : []
         const normalized = loaded.map(normalizeEventCodeOutputs)
 
+        eventsRef.current = normalized
         setEvents(normalized)
         setPendingAssistant(null)
         setStatus('idle')
