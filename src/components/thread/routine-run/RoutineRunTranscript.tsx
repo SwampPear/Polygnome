@@ -2,6 +2,7 @@
 
 import { TaskIcon } from '@/components/icon/Icon'
 import ChatMessage from '@/components/thread/ChatMessage'
+import CopyIconButton from '@/components/thread/CopyIconButton'
 import RoutineRunTraceList, { TraceNode } from '@/components/thread/routine-run/RoutineRunTraceList'
 import { ThreadEvent, RoutineRunEventPayload } from '@/lib/chat/types'
 import { cancelRun, getRun, subscribeRunEvents } from '@/lib/routine/runApi'
@@ -12,6 +13,7 @@ import { useRoutineCardStore } from '@/store/routineCard.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './RoutineRunTranscript.module.css'
+import bubbleStyles from '../ChatBubble.module.css'
 
 type RoutineNodeSummary = { id: string; type?: string; title?: string }
 
@@ -160,6 +162,16 @@ const latestOutputNode = (nodeRuns: any[]) => {
   return finished[0]
 }
 
+const buildOutputText = (value: unknown) => {
+  if (Array.isArray(value)) {
+    const parts = value.map(extractDisplayText).filter(Boolean)
+    if (parts.length === 0) return ''
+    if (parts.length === 1) return parts[0]
+    return parts.join('\n\n---\n\n')
+  }
+  return extractDisplayText(value)
+}
+
 const RoutineRunTranscript = ({
   event,
   nodes,
@@ -301,7 +313,7 @@ const RoutineRunTranscript = ({
     return undefined
   }, [latestOutput, payload?.resultPreview])
 
-  const displayText = useMemo(() => extractDisplayText(outputValue), [outputValue])
+  const displayText = useMemo(() => buildOutputText(outputValue), [outputValue])
 
   const progressLabel =
     runStatus === 'running'
@@ -342,17 +354,8 @@ const RoutineRunTranscript = ({
       .slice(-4)
   }, [runEvents, traceNodes])
 
-  const canCopy = !!displayText || !!resultPreview
-
-  const copyOutput = async () => {
-    const text = displayText || resultPreview
-    if (!text) return
-    try {
-      await navigator?.clipboard?.writeText(text)
-    } catch {
-      // ignore
-    }
-  }
+  const copyText = displayText || resultPreview || ''
+  const canCopy = !!copyText
 
   const handleOpenRoutine = () => {
     if (!routineId) return
@@ -387,110 +390,113 @@ const RoutineRunTranscript = ({
       : null
 
   return (
-    <ChatMessage
-      role='system'
-      rowClassName={styles.compactRow}
-      meta={
-        <span className={styles.metaLine}>
-          <span className={styles.metaRoutine}>Routine {routineTitle}</span>
-          <span className={styles.dot}>•</span>
-          <span className={`${styles.statusLabel} ${styles[`status_${runStatus}`]}`}>{statusLabel(runStatus)}</span>
-          <span className={styles.dot}>•</span>
-          <span>{formatAgo(startedAt)}</span>
-        </span>
-      }
-      content={
-        <div className={styles.metaBody}>
-          <div className={styles.subtle}>{progressLabel}</div>
-          {runStatus === 'running' && runningNodeTitle && (
-            <div className={styles.liveLine}>Running {runningNodeTitle}…</div>
-          )}
-          {runStatus === 'queued' && <div className={styles.subtle}>Queued…</div>}
-          {runStatus === 'paused' && <div className={styles.subtle}>Paused</div>}
-        </div>
-      }
-      actions={
-        <div className={styles.actions}>
-          {canCopy && (
-            <button type='button' className={styles.actionButton} onClick={copyOutput} aria-label='Copy output'>
-              Copy
+    <div className={bubbleStyles.copyWrapper}>
+      <ChatMessage
+        role='system'
+        rowClassName={styles.compactRow}
+        meta={
+          <span className={styles.metaLine}>
+            <span className={styles.metaRoutine}>Routine {routineTitle}</span>
+            <span className={styles.dot}>•</span>
+            <span className={`${styles.statusLabel} ${styles[`status_${runStatus}`]}`}>{statusLabel(runStatus)}</span>
+            <span className={styles.dot}>•</span>
+            <span>{formatAgo(startedAt)}</span>
+          </span>
+        }
+        content={
+          <div className={styles.metaBody}>
+            <div className={styles.subtle}>{progressLabel}</div>
+            {runStatus === 'running' && runningNodeTitle && (
+              <div className={styles.liveLine}>Running {runningNodeTitle}…</div>
+            )}
+            {runStatus === 'queued' && <div className={styles.subtle}>Queued…</div>}
+            {runStatus === 'paused' && <div className={styles.subtle}>Paused</div>}
+          </div>
+        }
+        actions={
+          <div className={styles.actions}>
+            <button
+              type='button'
+              className={styles.actionButton}
+              onClick={() => setExpanded(v => !v)}
+              aria-label={expanded ? 'Hide details' : 'Show details'}
+            >
+              {expanded ? 'Hide details' : 'Details'}
             </button>
-          )}
-          <button
-            type='button'
-            className={styles.actionButton}
-            onClick={() => setExpanded(v => !v)}
-            aria-label={expanded ? 'Hide details' : 'Show details'}
-          >
-            {expanded ? 'Hide details' : 'Details'}
-          </button>
-          {!FINAL_STATUSES.includes(runStatus) && (
-            <button type='button' className={styles.actionButton} onClick={handleCancel}>
-              Cancel
-            </button>
-          )}
-          {routineId && (
-            <button type='button' className={styles.iconAction} onClick={handleOpenRoutine} aria-label='Open routine'>
-              <TaskIcon className={styles.smallIcon} />
-            </button>
-          )}
-        </div>
-      }
-    >
-      {error && <div className={styles.error}>{error}</div>}
-      {routineStatus === 'loading' && <div className={styles.subtle}>Loading routine details…</div>}
-      {routineStatus === 'error' && <div className={styles.error}>Failed to load routine.</div>}
-      {runDisabledReason && <div className={styles.error}>{runDisabledReason}</div>}
-      {expanded && (
-        <div className={styles.details}>
-          <div className={styles.detailSection}>
-            <div className={styles.detailTitle}>Inputs snapshot</div>
-            {inputEntries.length === 0 && <div className={styles.subtle}>No captured inputs.</div>}
-            {inputEntries.length > 0 && (
-              <div className={styles.inputList}>
-                {inputEntries.map(entry => (
-                  <div key={entry.label} className={styles.inputRow}>
-                    <div className={styles.inputLabel}>{entry.label}</div>
-                    <pre className={styles.inputValue}>{entry.value}</pre>
-                  </div>
-                ))}
+            {!FINAL_STATUSES.includes(runStatus) && (
+              <button type='button' className={styles.actionButton} onClick={handleCancel}>
+                Cancel
+              </button>
+            )}
+            {routineId && (
+              <button type='button' className={styles.iconAction} onClick={handleOpenRoutine} aria-label='Open routine'>
+                <TaskIcon className={styles.smallIcon} />
+              </button>
+            )}
+          </div>
+        }
+      >
+        {error && <div className={styles.error}>{error}</div>}
+        {routineStatus === 'loading' && <div className={styles.subtle}>Loading routine details…</div>}
+        {routineStatus === 'error' && <div className={styles.error}>Failed to load routine.</div>}
+        {runDisabledReason && <div className={styles.error}>{runDisabledReason}</div>}
+        {expanded && (
+          <div className={styles.details}>
+            <div className={styles.detailSection}>
+              <div className={styles.detailTitle}>Inputs snapshot</div>
+              {inputEntries.length === 0 && <div className={styles.subtle}>No captured inputs.</div>}
+              {inputEntries.length > 0 && (
+                <div className={styles.inputList}>
+                  {inputEntries.map(entry => (
+                    <div key={entry.label} className={styles.inputRow}>
+                      <div className={styles.inputLabel}>{entry.label}</div>
+                      <pre className={styles.inputValue}>{entry.value}</pre>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className={styles.detailSection}>
+              <div className={styles.detailTitle}>Raw output</div>
+              {rawDetails === undefined && <div className={styles.subtle}>No output recorded.</div>}
+              {rawDetails !== undefined && (
+                <pre className={styles.inputValue}>{JSON.stringify(rawDetails, null, 2)}</pre>
+              )}
+            </div>
+            {promptText && (
+              <div className={styles.detailSection}>
+                <div className={styles.detailTitle}>Prompt</div>
+                <pre className={styles.inputValue}>{promptText}</pre>
               </div>
             )}
-          </div>
-          <div className={styles.detailSection}>
-            <div className={styles.detailTitle}>Raw output</div>
-            {rawDetails === undefined && <div className={styles.subtle}>No output recorded.</div>}
-            {rawDetails !== undefined && (
-              <pre className={styles.inputValue}>{JSON.stringify(rawDetails, null, 2)}</pre>
-            )}
-          </div>
-          {promptText && (
             <div className={styles.detailSection}>
-              <div className={styles.detailTitle}>Prompt</div>
-              <pre className={styles.inputValue}>{promptText}</pre>
+              <div className={styles.detailTitle}>Node outputs</div>
+              <RoutineRunTraceList nodes={traceNodes} />
             </div>
-          )}
-          <div className={styles.detailSection}>
-            <div className={styles.detailTitle}>Node outputs</div>
-            <RoutineRunTraceList nodes={traceNodes} />
           </div>
-        </div>
-      )}
-
-      <div className={styles.executionStack}>
-        {runStatus === 'running' && statusLines.length === 0 && (
-          <div className={styles.executionLine}>Running…</div>
         )}
-        {runStatus === 'running' &&
-          statusLines.map((line, idx) => (
-            <div key={`${runId}-status-${idx}`} className={styles.executionLine}>
-              {line}
-            </div>
-          ))}
 
-        {outputContent && <div className={styles.outputText}>{outputContent}</div>}
-      </div>
-    </ChatMessage>
+        <div className={styles.executionStack}>
+          {runStatus === 'running' && statusLines.length === 0 && (
+            <div className={styles.executionLine}>Running…</div>
+          )}
+          {runStatus === 'running' &&
+            statusLines.map((line, idx) => (
+              <div key={`${runId}-status-${idx}`} className={styles.executionLine}>
+                {line}
+              </div>
+            ))}
+
+          {outputContent && <div className={styles.outputText}>{outputContent}</div>}
+        </div>
+      </ChatMessage>
+      <CopyIconButton
+        getText={() => copyText}
+        isVisible={canCopy}
+        visibleKey={`${runId}_${runStatus}`}
+        ariaLabel='Copy output'
+      />
+    </div>
   )
 }
 

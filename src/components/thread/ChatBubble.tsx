@@ -1,14 +1,15 @@
 'use client'
 
-import { CopyIcon, XIcon } from "@/components/icon/Icon"
-import { PendingAssistant, ThreadEvent } from "@/lib/chat/types"
-import { RoutineValidationResult } from "@/lib/routine/validate"
-import { useCallback, useEffect, useRef, useState } from "react"
-import StreamingMarkdown from "@/components/markdown/StreamingMarkdown"
-import CodeOutputBlock from "./CodeOutputBlock"
-import ChatMessage from "./ChatMessage"
-import styles from "./ChatBubble.module.css"
-import RoutineRunValidationSummary from "./routine-run/RoutineRunValidationSummary"
+import { XIcon } from '@/components/icon/Icon'
+import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
+import { RoutineValidationResult } from '@/lib/routine/validate'
+import { useEffect, useRef } from 'react'
+import StreamingMarkdown from '@/components/markdown/StreamingMarkdown'
+import CodeOutputBlock from './CodeOutputBlock'
+import CopyIconButton from './CopyIconButton'
+import ChatMessage from './ChatMessage'
+import styles from './ChatBubble.module.css'
+import RoutineRunValidationSummary from './routine-run/RoutineRunValidationSummary'
 
 type RoutineOption = {
   id: string
@@ -42,40 +43,15 @@ type RoutineSelectionBubbleProps = {
 export const Bubble = ({ e }: { e: ThreadEvent }) => {
   const role = (e.role ?? 'assistant') as 'user' | 'assistant' | 'system' | 'task' | 'routine'
   const isAssistant = role === 'assistant'
-  const [copyVisible, setCopyVisible] = useState(false)
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!isAssistant) return
-    setCopyVisible(false)
-    const timer = window.setTimeout(() => setCopyVisible(true), 180)
-    return () => window.clearTimeout(timer)
-  }, [isAssistant, e.id])
-
-  useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 1200)
-    return () => window.clearTimeout(timer)
-  }, [copied])
-
-  const handleCopy = useCallback(async () => {
-    if (!isAssistant) return
-    if (!e.content) return
-    try {
-      await navigator?.clipboard?.writeText(e.content)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }, [isAssistant, e.content])
 
   const contentNode = isAssistant ? (
-    <StreamingMarkdown text={e.content ?? ""} isStreaming={false} />
+    <StreamingMarkdown text={e.content ?? ''} isStreaming={false} />
   ) : (
     e.content
   )
 
   const codeOutputs = isAssistant ? e.codeOutputs ?? [] : []
+  const canCopy = isAssistant && !!e.content
 
   return (
     <div className={isAssistant ? styles.copyWrapper : undefined}>
@@ -86,22 +62,12 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
       >
         {!!codeOutputs.length && <CodeOutputBlock chunks={codeOutputs} isStreaming={false} />}
       </ChatMessage>
-      {isAssistant && !!e.content && (
-        <button
-          type='button'
-          className={[
-            styles.copyButton,
-            copyVisible ? styles.copyButtonVisible : '',
-            copied ? styles.copyButtonCopied : ''
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          onClick={handleCopy}
-          aria-label='Copy message'
-        >
-          <CopyIcon className={styles.copyIcon} />
-        </button>
-      )}
+      <CopyIconButton
+        getText={() => e.content ?? ''}
+        isVisible={canCopy}
+        visibleKey={e.id}
+        ariaLabel='Copy message'
+      />
     </div>
   )
 }
@@ -109,7 +75,7 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
 export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
   // Pending assistant uses streaming markdown; final formatting + highlighting happens after stream ends.
   const codeOutputs = p.codeOutputs ?? []
-  const text = p.content || (p.status === "streaming" && codeOutputs.length === 0 ? "…" : "")
+  const text = p.content || (p.status === 'streaming' && codeOutputs.length === 0 ? '…' : '')
 
   return (
     <ChatMessage
@@ -117,7 +83,7 @@ export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
       content={<StreamingMarkdown text={text} isStreaming={p.status === 'streaming'} />}
       muted
     >
-      {!!codeOutputs.length && <CodeOutputBlock chunks={codeOutputs} isStreaming={p.status === "streaming"} />}
+      {!!codeOutputs.length && <CodeOutputBlock chunks={codeOutputs} isStreaming={p.status === 'streaming'} />}
     </ChatMessage>
   )
 }
