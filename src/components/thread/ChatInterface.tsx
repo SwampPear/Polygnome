@@ -28,6 +28,33 @@ type GetEventsResponse = {
 
 const FINAL_RUN_STATUSES: RoutineRunStatus[] = ['failed', 'succeeded', 'canceled']
 
+const normalizeEventCodeOutputs = (event: ThreadEvent) => {
+  if(event.type !== "message") return event
+  if(event.codeOutputs && event.codeOutputs.length > 0) return event
+
+  const legacyOutput = typeof event.codeOutput === "string" ? event.codeOutput : ""
+  const metaOutput =
+    event.meta && typeof event.meta === "object" && "codeOutput" in event.meta
+      ? String((event.meta as Record<string, any>).codeOutput ?? "")
+      : ""
+  const output = legacyOutput || metaOutput
+
+  if(!output) return event
+
+  // Normalize legacy codeOutput fields into codeOutputs once on ingest.
+  return {
+    ...event,
+    codeOutputs: [
+      {
+        id: `${event.id}_output_0`,
+        text: output,
+        lang: "text",
+        createdAt: event.createdAt
+      }
+    ]
+  }
+}
+
 const ChatInterface = () => {
   // thread id slug
   const params = useParams<{ slug: string }>()
@@ -59,7 +86,7 @@ const ChatInterface = () => {
   }, [])
 
   const addEvent = useCallback((event: ThreadEvent) => {
-    setEvents(prev => [...prev, event])
+    setEvents(prev => [...prev, normalizeEventCodeOutputs(event)])
   }, [])
 
   const parseRunPayload = useCallback((e: ThreadEvent): RoutineRunEventPayload | null => {
@@ -285,8 +312,9 @@ const ChatInterface = () => {
       try {
         const res = await apiFetch<GetEventsResponse>(`/thread/${threadId}/event`, { method: 'GET' })
         const loaded = Array.isArray(res.events) ? res.events : []
+        const normalized = loaded.map(normalizeEventCodeOutputs)
 
-        setEvents(loaded)
+        setEvents(normalized)
         setPendingAssistant(null)
         setStatus('idle')
         scrollToBottom()
@@ -455,7 +483,7 @@ const ChatInterface = () => {
         body: JSON.stringify({ content })
       })
 
-      setEvents(prev => [...prev, createdUser])
+      setEvents(prev => [...prev, normalizeEventCodeOutputs(createdUser)])
       scrollToBottom()
 
       // show pending instantly (same UX as initial auto-run)
@@ -599,7 +627,7 @@ const ChatInterface = () => {
               )
             }
 
-            if (e.type === 'message' && e.content) {
+            if (e.type === "message" && (e.content || (e.codeOutputs?.length ?? 0) > 0)) {
               return <Bubble key={e.id} e={e} />
             }
 

@@ -5,6 +5,16 @@ export type ThreadEventRole = 'user' | 'assistant' | 'system'
 
 export type RoutinePayloadKind = 'routine-search' | 'routine-selection' | 'task-search' | 'task-selection'
 
+export type CodeOutputStream = "stdout" | "stderr"
+
+export type CodeOutputChunk = {
+  id: string
+  text: string
+  stream?: CodeOutputStream
+  lang?: string
+  createdAt?: string
+}
+
 export type RoutineEventPayload = {
   kind: RoutinePayloadKind
   routineId?: string
@@ -41,6 +51,9 @@ export type ThreadEvent = {
   type: 'message' | 'routine' | 'routine_run' | 'task' | 'task_run' | string
   role?: ThreadEventRole
   content?: string
+  codeOutput?: string
+  codeOutputs?: CodeOutputChunk[]
+  meta?: Record<string, any> | null
   payload?: RoutineEventPayload | RoutineRunEventPayload | null
   createdAt: string
 }
@@ -51,10 +64,12 @@ export type PendingAssistant = {
   role: 'assistant'
   content: string
   status: 'streaming' | 'error'
+  codeOutputs?: CodeOutputChunk[]
 }
 
 // For streaming.
 export type NDJSONChunk =
   | { type: 'delta'; delta: string; modelId?: string }
+  | { type: "code_output" | "tool_output"; text?: string; stream?: CodeOutputStream; lang?: string; modelId?: string }
   | { type: 'done'; modelId?: string }
   | { type: 'error'; error?: string; modelId?: string }

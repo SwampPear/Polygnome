@@ -1,6 +1,6 @@
-import { apiFetch } from '@/lib/api/api'
-import { NDJSONChunk, PendingAssistant, ThreadEvent } from '@/lib/chat/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { apiFetch } from "@/lib/api/api"
+import { CodeOutputChunk, NDJSONChunk, PendingAssistant, ThreadEvent } from "@/lib/chat/types"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 type AssistantStreamArgs = {
   threadId: string
@@ -14,6 +14,8 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
   const [pendingAssistant, setPendingAssistant] = useState<PendingAssistant | null>(null)
 
   const pendingContentRef = useRef('')
+  const pendingCodeOutputsRef = useRef<CodeOutputChunk[]>([])
+  const outputCounterRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
 
   const stopLLMStream = useCallback(() => {
@@ -21,16 +23,38 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
     abortRef.current = null
   }, [])
 
+  const nextOutputId = useCallback(() => {
+    outputCounterRef.current += 1
+    return `out_${Date.now()}_${outputCounterRef.current}`
+  }, [])
+
+  const appendOutputChunk = useCallback((chunk: CodeOutputChunk) => {
+    const current = pendingCodeOutputsRef.current
+    const last = current[current.length - 1]
+    // Coalesce adjacent chunks from the same stream to keep updates cheap.
+    if(last && last.stream === chunk.stream && last.lang === chunk.lang) {
+      pendingCodeOutputsRef.current = [
+        ...current.slice(0, -1),
+        { ...last, text: `${last.text}${chunk.text}` }
+      ]
+      return
+    }
+    pendingCodeOutputsRef.current = [...current, chunk]
+  }, [])
+
   // Shows the pending bubble immediately (before any awaits)
   const beginPendingAssistant = useCallback(() => {
     pendingContentRef.current = ''
+    pendingCodeOutputsRef.current = []
+    outputCounterRef.current = 0
     setPendingAssistant(prev => {
       if (prev?.status === 'streaming') return prev
       return {
         tempId: `tmp_${Date.now()}`,
         role: 'assistant',
         content: '',
-        status: 'streaming'
+        status: 'streaming',
+        codeOutputs: []
       }
     })
     scrollToBottom()
@@ -95,13 +119,40 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
               continue
             }
 
+            if (msg.type === "code_output" || msg.type === "tool_output") {
+              // Keep streamed output in a separate buffer so it never mixes into markdown content.
+              const text = typeof msg.text === "string" ? msg.text : ""
+              if(!text) continue
+              const stream = msg.stream === "stdout" || msg.stream === "stderr" ? msg.stream : undefined
+              const lang = typeof msg.lang === "string" ? msg.lang : undefined
+              appendOutputChunk({
+                id: nextOutputId(),
+                text,
+                stream,
+                lang
+              })
+              setPendingAssistant(prev => {
+                const next =
+                  prev ??
+                  ({ tempId: `tmp_${Date.now()}`, role: "assistant", content: "", status: "streaming" } as const)
+                return { ...next, codeOutputs: pendingCodeOutputsRef.current }
+              })
+              scrollToBottom()
+              continue
+            }
+
             if (msg.type === 'delta') {
               pendingContentRef.current += msg.delta ?? ''
               setPendingAssistant(prev => {
                 const next =
                   prev ??
                   ({ tempId: `tmp_${Date.now()}`, role: 'assistant', content: '', status: 'streaming' } as const)
-                return { ...next, content: pendingContentRef.current, status: 'streaming' }
+                return {
+                  ...next,
+                  content: pendingContentRef.current,
+                  status: 'streaming',
+                  codeOutputs: pendingCodeOutputsRef.current
+                }
               })
               scrollToBottom()
               continue
@@ -115,7 +166,8 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
                       tempId: `tmp_${Date.now()}`,
                       role: 'assistant',
                       content: msg.error ?? 'Something went wrong.',
-                      status: 'error'
+                      status: 'error',
+                      codeOutputs: pendingCodeOutputsRef.current
                     }
               )
               continue
@@ -132,14 +184,14 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
         // aborted or network error
       }
     },
-    [beginPendingAssistant, scrollToBottom, stopLLMStream]
+    [appendOutputChunk, beginPendingAssistant, nextOutputId, scrollToBottom, stopLLMStream]
   )
 
   const persistAssistantFromPending = useCallback(async () => {
     if (!threadId) return
 
     const assistantText = pendingContentRef.current.trim()
-    if (!assistantText) {
+    if (!assistantText && pendingCodeOutputsRef.current.length === 0) {
       setPendingAssistant(null)
       return
     }
@@ -149,9 +201,14 @@ export const useAssistantStream = ({ threadId, onAssistantCreated, scrollToBotto
       body: JSON.stringify({ content: assistantText, role: 'assistant' })
     })
 
-    onAssistantCreated(createdAssistant)
+    const outputChunks = pendingCodeOutputsRef.current
+    const hydrated =
+      outputChunks.length > 0 ? { ...createdAssistant, codeOutputs: outputChunks } : createdAssistant
+
+    onAssistantCreated(hydrated)
     setPendingAssistant(null)
     pendingContentRef.current = ''
+    pendingCodeOutputsRef.current = []
     scrollToBottom()
   }, [onAssistantCreated, scrollToBottom, threadId])
 

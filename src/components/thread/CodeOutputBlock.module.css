@@ -1,0 +1,89 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(18, 17, 17, 0.75);
+  border: 1px solid rgba(240, 238, 233, 0.12);
+  border-radius: calc(var(--border-radius) * 0.85);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--cool-gray);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--clouddancer-white);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.streamBadge {
+  border: 1px solid rgba(240, 238, 233, 0.16);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--clouddancer-white);
+  background: rgba(55, 58, 54, 0.35);
+}
+
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(240, 238, 233, 0.18);
+  background: rgba(55, 58, 54, 0.2);
+  color: var(--clouddancer-white);
+  padding: 4px 10px;
+  border-radius: calc(var(--border-radius) * 0.7);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color var(--anim-fast), background var(--anim-fast), color var(--anim-fast);
+}
+
+.copyButton:hover {
+  border-color: rgba(240, 238, 233, 0.32);
+  background: rgba(55, 58, 54, 0.35);
+}
+
+.copyButtonCopied {
+  color: #f3f4f6;
+}
+
+.copyIcon {
+  height: 12px;
+  width: 12px;
+}
+
+.body {
+  border-radius: calc(var(--border-radius) * 0.7);
+  border: 1px solid rgba(240, 238, 233, 0.12);
+  background: rgba(18, 17, 17, 0.95);
+}
+
+.pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.code {
+  font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.86rem;
+  color: var(--clouddancer-white);
+  white-space: pre;
+}

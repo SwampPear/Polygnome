@@ -1,13 +1,14 @@
 'use client'
 
-import { CopyIcon, XIcon } from '@/components/icon/Icon'
-import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
-import { RoutineValidationResult } from '@/lib/routine/validate'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import StreamingMarkdown from '@/components/markdown/StreamingMarkdown'
-import ChatMessage from './ChatMessage'
-import styles from './ChatBubble.module.css'
-import RoutineRunValidationSummary from './routine-run/RoutineRunValidationSummary'
+import { CopyIcon, XIcon } from "@/components/icon/Icon"
+import { PendingAssistant, ThreadEvent } from "@/lib/chat/types"
+import { RoutineValidationResult } from "@/lib/routine/validate"
+import { useCallback, useEffect, useRef, useState } from "react"
+import StreamingMarkdown from "@/components/markdown/StreamingMarkdown"
+import CodeOutputBlock from "./CodeOutputBlock"
+import ChatMessage from "./ChatMessage"
+import styles from "./ChatBubble.module.css"
+import RoutineRunValidationSummary from "./routine-run/RoutineRunValidationSummary"
 
 type RoutineOption = {
   id: string
@@ -69,10 +70,12 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
   }, [isAssistant, e.content])
 
   const contentNode = isAssistant ? (
-    <StreamingMarkdown text={e.content ?? ''} isStreaming={false} />
+    <StreamingMarkdown text={e.content ?? ""} isStreaming={false} />
   ) : (
     e.content
   )
+
+  const codeOutputs = isAssistant ? e.codeOutputs ?? [] : []
 
   return (
     <div className={isAssistant ? styles.copyWrapper : undefined}>
@@ -80,7 +83,9 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
         role={role}
         content={contentNode}
         muted={role === 'system'}
-      />
+      >
+        {!!codeOutputs.length && <CodeOutputBlock chunks={codeOutputs} isStreaming={false} />}
+      </ChatMessage>
       {isAssistant && !!e.content && (
         <button
           type='button'
@@ -103,14 +108,17 @@ export const Bubble = ({ e }: { e: ThreadEvent }) => {
 
 export const PendingBubble = ({ p }: { p: PendingAssistant }) => {
   // Pending assistant uses streaming markdown; final formatting + highlighting happens after stream ends.
-  const text = p.content || (p.status === 'streaming' ? '…' : '')
+  const codeOutputs = p.codeOutputs ?? []
+  const text = p.content || (p.status === "streaming" && codeOutputs.length === 0 ? "…" : "")
 
   return (
     <ChatMessage
       role='assistant'
       content={<StreamingMarkdown text={text} isStreaming={p.status === 'streaming'} />}
       muted
-    />
+    >
+      {!!codeOutputs.length && <CodeOutputBlock chunks={codeOutputs} isStreaming={p.status === "streaming"} />}
+    </ChatMessage>
   )
 }
 

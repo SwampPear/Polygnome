@@ -64,6 +64,39 @@
   white-space: pre;
 }
 
+.codeBlockWrapper {
+  position: relative;
+}
+
+.codeBlockCopyButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--clouddancer-white);
+  padding: 4px 6px;
+  border-radius: calc(var(--border-radius) * 0.7);
+  cursor: pointer;
+  transition: border-color var(--anim-fast), background var(--anim-fast), color var(--anim-fast);
+}
+
+.codeBlockCopyButton:hover {
+  border-color: rgba(240, 238, 233, 0.32);
+  background: transparent;
+}
+
+.codeBlockCopyButtonCopied {
+  color: #f3f4f6;
+}
+
+.codeBlockCopyIcon {
+  height: 12px;
+  width: 12px;
+}
+
 .codeBlockInner {
   font-family: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   font-size: 0.9rem;
