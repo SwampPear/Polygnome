@@ -1,10 +1,10 @@
 'use client'
 
 import { useAuth } from '@/components/auth/AuthProvider'
-import { ChatIcon, SideMenuIcon, TaskIcon } from '@/components/icon/Icon'
 import Dropdown, { DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
+import { ChatIcon, SideMenuIcon, TaskIcon } from '@ui/icon/Icon'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ReactNode, useCallback, useState } from 'react'

@@ -1,19 +1,19 @@
 'use client'
 
-import { TaskIcon } from '@/components/icon/Icon'
 import ChatMessage from '@/components/thread/ChatMessage'
 import CopyIconButton from '@/components/thread/CopyIconButton'
 import RoutineRunTraceList, { TraceNode } from '@/components/thread/routine-run/RoutineRunTraceList'
-import { ThreadEvent, RoutineRunEventPayload } from '@/lib/chat/types'
+import { RoutineRunEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { cancelRun, getRun, subscribeRunEvents } from '@/lib/routine/runApi'
-import { RunEvent, RoutineRunStatus } from '@/lib/routine/runTypes'
 import { extractDetailsPayload, extractDisplayText } from '@/lib/routine/runOutput'
-import { useRunStore } from '@/store/run.store'
+import { RoutineRunStatus, RunEvent } from '@/lib/routine/runTypes'
 import { useRoutineCardStore } from '@/store/routineCard.store'
+import { useRunStore } from '@/store/run.store'
+import { TaskIcon } from '@ui/icon/Icon'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import styles from './RoutineRunTranscript.module.css'
 import bubbleStyles from '../ChatBubble.module.css'
+import styles from './RoutineRunTranscript.module.css'
 
 type RoutineNodeSummary = { id: string; type?: string; title?: string }
 

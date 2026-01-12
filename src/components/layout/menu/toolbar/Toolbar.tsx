@@ -1,10 +1,10 @@
 'use client'
 
-import { PlusIcon } from '@/components/icon/Icon'
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import Frosted from '@/components/ui/frosted/Frosted'
 import type { NodeType } from '@/lib/routine/types'
 import { useRoutineEditorStore } from '@/store/routineEditor.store'
+import { PlusIcon } from '@ui/icon/Icon'
 import styles from './Toolbar.module.css'
 
 const RULE = 20 // must match RoutineNode rule

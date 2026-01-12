@@ -1,11 +1,11 @@
 'use client'
 
-import { TaskIcon } from '@/components/icon/Icon'
 import ChatMessage from '@/components/thread/ChatMessage'
 import RoutineRunValidationSummary from '@/components/thread/routine-run/RoutineRunValidationSummary'
 import { ThreadEvent } from '@/lib/chat/types'
 import { type RoutineValidationResult } from '@/lib/routine/validate'
 import { RoutineRunMeta } from '@/store/routineCard.store'
+import { TaskIcon } from '@ui/icon/Icon'
 import { useEffect, useMemo, useRef } from 'react'
 import styles from './RoutineMessageCard.module.css'
 

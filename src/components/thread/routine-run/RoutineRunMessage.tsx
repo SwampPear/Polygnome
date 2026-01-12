@@ -1,15 +1,15 @@
 'use client'
 
 import Frosted from '@/components/ui/frosted/Frosted'
-import { DownChevronIcon, TaskIcon } from '@/components/icon/Icon'
+import type { RoutineRunEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { cancelRun, getRun, subscribeRunEvents } from '@/lib/routine/runApi'
 import type { RoutineRunStatus } from '@/lib/routine/runTypes'
-import type { ThreadEvent, RoutineRunEventPayload } from '@/lib/chat/types'
 import { useRunStore } from '@/store/run.store'
+import { DownChevronIcon, TaskIcon } from '@ui/icon/Icon'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import RoutineRunTraceList, { TraceNode } from './RoutineRunTraceList'
 import styles from './RoutineRunMessage.module.css'
+import RoutineRunTraceList, { TraceNode } from './RoutineRunTraceList'
 
 type RoutineNodeSummary = { id: string; type?: string; title?: string }
 

@@ -7,8 +7,8 @@ import { apiFetch } from '@/lib/api/api'
 import { useUIStore } from '@/store/ui.store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useTypewriter } from '../../../../components/thread/chatbar/useTypewriter'
 import ChatBar from '../../../../components/thread/chatbar/Chatbar'
+import { useTypewriter } from '../../../../components/thread/chatbar/useTypewriter'
 import styles from './page.module.css'
 
 type RoutineSummary = {

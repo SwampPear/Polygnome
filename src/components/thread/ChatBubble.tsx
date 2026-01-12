@@ -1,14 +1,14 @@
 'use client'
 
-import { XIcon } from '@/components/icon/Icon'
+import StreamingMarkdown from '@/components/markdown/StreamingMarkdown'
 import { PendingAssistant, ThreadEvent } from '@/lib/chat/types'
 import { RoutineValidationResult } from '@/lib/routine/validate'
+import { XIcon } from '@ui/icon/Icon'
 import { useEffect, useRef } from 'react'
-import StreamingMarkdown from '@/components/markdown/StreamingMarkdown'
+import styles from './ChatBubble.module.css'
+import ChatMessage from './ChatMessage'
 import CodeOutputBlock from './CodeOutputBlock'
 import CopyIconButton from './CopyIconButton'
-import ChatMessage from './ChatMessage'
-import styles from './ChatBubble.module.css'
 import RoutineRunValidationSummary from './routine-run/RoutineRunValidationSummary'
 
 type RoutineOption = {

@@ -1,9 +1,9 @@
 'use client'
 
 import { useAuth } from '@/components/auth/AuthProvider'
-import { DownChevronIcon } from '@/components/icon/Icon'
 import Dropdown from '@/components/ui/dropdown/Dropdown'
 import { authApiFetch } from '@/lib/api/api'
+import { DownChevronIcon } from '@ui/icon/Icon'
 import styles from './ProfileButton.module.css'
 
 type MenuAction = 'logout'
