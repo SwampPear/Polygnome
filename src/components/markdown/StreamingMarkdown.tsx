@@ -1,6 +1,6 @@
 "use client"
 
-import { CopyIcon } from "@ui/icon/Icon"
+import { CopyIcon } from "@/components/icon/Icon"
 import type { ComponentPropsWithoutRef } from "react"
 import { memo, useEffect, useMemo, useState } from "react"
 import type { Components } from "react-markdown"

@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudCheckIcon } from '@ui/icon/Icon'
+import { CloudCheckIcon } from '@/components/icon/Icon'
 import styles from './SaveIndicator.module.css'
 
 const SaveIndicator = () => {

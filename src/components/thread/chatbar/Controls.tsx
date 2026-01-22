@@ -1,6 +1,6 @@
 'use client'
 
-import { PaperPlaneIcon, TaskIcon } from '@ui/icon/Icon'
+import { PaperPlaneIcon, TaskIcon } from '@/components/icon/Icon'
 import styles from './Controls.module.css'
 
 // Generic square button intended for icon

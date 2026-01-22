@@ -1,11 +1,11 @@
 'use client'
 
+import { DownChevronIcon, TaskIcon } from '@/components/icon/Icon'
 import Frosted from '@/components/ui/frosted/Frosted'
 import type { RoutineRunEventPayload, ThreadEvent } from '@/lib/chat/types'
 import { cancelRun, getRun, subscribeRunEvents } from '@/lib/routine/runApi'
 import type { RoutineRunStatus } from '@/lib/routine/runTypes'
 import { useRunStore } from '@/store/run.store'
-import { DownChevronIcon, TaskIcon } from '@ui/icon/Icon'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './RoutineRunMessage.module.css'

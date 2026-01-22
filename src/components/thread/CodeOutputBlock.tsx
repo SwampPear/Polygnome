@@ -1,8 +1,8 @@
 "use client"
 
+import { CopyIcon } from "@/components/icon/Icon"
 import { highlightCode } from "@/components/markdown/highlight"
 import type { CodeOutputChunk } from "@/lib/chat/types"
-import { CopyIcon } from "@ui/icon/Icon"
 import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import styles from "./CodeOutputBlock.module.css"
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { CopyIcon } from '@ui/icon/Icon'
+import { CopyIcon } from '@/components/icon/Icon'
 import { type MouseEvent, useCallback, useEffect, useState } from 'react'
 import styles from './ChatBubble.module.css'
 

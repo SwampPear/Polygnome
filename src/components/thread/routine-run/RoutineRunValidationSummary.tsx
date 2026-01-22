@@ -1,7 +1,7 @@
 'use client'
 
+import { DownChevronIcon } from '@/components/icon/Icon'
 import { RoutineValidationResult } from '@/lib/routine/validate'
-import { DownChevronIcon } from '@ui/icon/Icon'
 import { useState } from 'react'
 import styles from './RoutineRunValidationSummary.module.css'
 
