@@ -1,50 +1,13 @@
 {
-  "name": "apps-desktop",
-  "version": "0.1.0",
+  "name": "desktop",
   "private": true,
-  "main": "dist/main.js",
+  "version": "0.1.0",
+  "main": "main.js",
   "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "electron:dev": "npm run build:main && cross-env-shell \"wait-on http-get://${WEB_HOST:-app.lvh.me}:${WEB_PORT:-3000} && cross-env ELECTRON_DEV=1 electron .\"",
-    "build:main": "tsup src/main.ts src/preload.ts --format cjs --platform node --out-dir dist",
-    "build:web": "npm --prefix ../../frontend run build && node scripts/copy-web.mjs",
-    "build": "npm run build:main && npm run build:web && electron-builder"
+    "dev": "electron .",
+    "start": "electron ."
   },
-  "devDependencies": {
-    "@types/node": "^20.19.0",
-    "cross-env": "^7.0.3",
-    "electron": "^30.0.0",
-    "electron-builder": "^24.13.3",
-    "tsup": "^8.2.0",
-    "typescript": "^5.8.3",
-    "wait-on": "^7.2.0"
-  },
-  "build": {
-    "appId": "com.polygnome.desktop",
-    "productName": "Polygnome",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "dist-web",
-        "to": "dist-web"
-      }
-    ],
-    "mac": {
-      "target": ["dmg"],
-      "category": "public.app-category.productivity"
-    },
-    "win": {
-      "target": ["nsis"]
-    },
-    "linux": {
-      "target": ["AppImage"],
-      "category": "Utility"
-    }
+  "dependencies": {
+    "electron": "31.3.1"
   }
 }

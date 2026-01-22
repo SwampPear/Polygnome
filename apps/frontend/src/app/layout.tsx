@@ -1,16 +1,16 @@
-import SideMenu from '@/components/layout/menu/side/SideMenu';
+import "./globals.css";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
-const Layout = ({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) => {
+export const metadata: Metadata = {
+  title: "Polygnomic Frontend",
+  description: "Next.js app boilerplate"
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <main>
-      <SideMenu/>
-      {children}
-    </main>
-  )
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
 }
-
-export default Layout

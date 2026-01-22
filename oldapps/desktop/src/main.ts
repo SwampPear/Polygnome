@@ -68,8 +68,18 @@ const createMainWindow = (targetUrl: string, allowedOrigins: Set<string>) => {
     mainWindow = null
   })
 
+  mainWindow.on('show', () => {
+    const bounds = mainWindow?.getBounds()
+    console.log('[desktop] window shown', bounds)
+  })
+
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     console.error('[desktop] did-fail-load', errorCode, errorDescription, validatedURL)
+    if (mainWindow && !mainWindow.isVisible()) {
+      console.error('[desktop] showing window after load failure')
+      mainWindow.show()
+      mainWindow.focus()
+    }
   })
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -117,6 +127,8 @@ const createMainWindow = (targetUrl: string, allowedOrigins: Set<string>) => {
   void mainWindow.loadURL(targetUrl).then(() => {
     console.log('[desktop] loadURL resolved', targetUrl)
   })
+
+  console.log('[desktop] windows', BrowserWindow.getAllWindows().length)
 
   return mainWindow
 }

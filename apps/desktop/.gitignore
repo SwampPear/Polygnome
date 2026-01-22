@@ -1,4 +1,6 @@
-dist/
-dist-web/
-release/
 node_modules
+.DS_Store
+
+# Electron build output
+/dist
+/out
