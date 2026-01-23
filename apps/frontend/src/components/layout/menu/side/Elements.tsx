@@ -12,7 +12,7 @@ export const Logo = () => {
   return (
     <div className={styles.logoWrapper}>
       <Image 
-        src='/gradient.png'
+        src='/gradient.svg'
         alt='logo'
         height={28} 
         width={28}/>
