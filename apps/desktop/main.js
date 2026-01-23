@@ -7,10 +7,20 @@ const path = require("path");
 let apiProcess = null;
 let frontendServer = null;
 
-const createWindow = (url, apiBaseUrl) => {
+const resolveIconPath = () => {
+  const candidates = [
+    path.join(__dirname, "assets", "icon.png"),
+    path.join(__dirname, "icons", "icon.png")
+  ];
+
+  return candidates.find(candidate => fs.existsSync(candidate));
+};
+
+const createWindow = (url, apiBaseUrl, iconPath) => {
   const mainWindow = new BrowserWindow({
     width: 960,
     height: 600,
+    icon: iconPath,
     webPreferences: {
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js"),
@@ -161,15 +171,20 @@ const cleanup = () => {
 
 app.whenReady().then(async () => {
   try {
+    const iconPath = resolveIconPath();
+    if (iconPath && app.dock?.setIcon) {
+      app.dock.setIcon(iconPath);
+    }
+
     const apiBaseUrl = await startApi();
     const devUrl = process.env.WEB_DEV_URL;
     const frontendUrl = devUrl || (await startFrontendServer());
 
-    createWindow(frontendUrl, apiBaseUrl);
+    createWindow(frontendUrl, apiBaseUrl, iconPath);
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
-        createWindow(frontendUrl, apiBaseUrl);
+        createWindow(frontendUrl, apiBaseUrl, iconPath);
       }
     });
   } catch (err) {
