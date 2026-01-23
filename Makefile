@@ -1,13 +1,14 @@
-.PHONY: desktop desktop-install desktop-frontend desktop-electron clean
+.PHONY: desktop desktop-install desktop-frontend desktop-api desktop-electron clean
 
 # Config
-FRONTEND_HOST ?= frontend.lvh.me
+FRONTEND_HOST ?= 127.0.0.1
 FRONTEND_PORT ?= 3001
 WEB_DEV_URL ?= http://$(FRONTEND_HOST):$(FRONTEND_PORT)
 
 # Run ONLY the desktop app (frontend + electron)
 desktop:
 	@trap 'kill 0' INT TERM; \
+	$(MAKE) desktop-api & \
 	$(MAKE) desktop-frontend & \
 	ELECTRON_DEV=1 WEB_DEV_URL=$(WEB_DEV_URL) $(MAKE) desktop-electron & \
 	wait
@@ -20,6 +21,10 @@ desktop-install:
 # Frontend (dev server)
 desktop-frontend:
 	cd apps/frontend && npm run dev
+
+# API (local dev server)
+desktop-api:
+	cd apps/api && npm run dev
 
 # Electron wrapper
 desktop-electron:

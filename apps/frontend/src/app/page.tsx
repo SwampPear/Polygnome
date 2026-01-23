@@ -1,8 +1,8 @@
-export default function Home() {
-  return (
-    <main className="page">
-      <h1>Polygnomic Frontend</h1>
-      <p>Next.js + TypeScript boilerplate.</p>
-    </main>
-  );
+import { redirect } from 'next/navigation'
+import './globals.css'
+
+const Page = () => {
+  redirect('/thread/new')
 }
+
+export default Page
