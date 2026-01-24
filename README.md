@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="polygnome logo" src=".github/gradient.svg" style="width: 25%">   
+  <img alt="polygnome logo" src=".github/gradient.svg" style="width: 12%">   
 </p>
 
 <p align="center" style="height: 32px">
