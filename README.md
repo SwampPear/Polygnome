@@ -9,6 +9,15 @@
 </p>
 
 # Polygnome
+
+Polygnome is a desktop application building, running, and inspecting structured AI tasks inside a threaded chat
+interface. At its core, the app lets users define tasks as explicit graphs, execute these graphs, and embed their
+execution directly into conversation history.
+
+## Routines
+The Routine interface is a visual graph editor allowing for composition of prompts as nodes. Each routine must satisfy
+basic structural guarantees, and once executed, the routine becomes immutable within the thread history.
+
 ## Running
 
 Prereqs:
@@ -19,3 +28,5 @@ Run
 ```bash
 make install
 ```
+
+NOTE: working on optimized production build
