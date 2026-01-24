@@ -14,9 +14,17 @@ Polygnome is a desktop application building, running, and inspecting structured 
 interface. At its core, the app lets users define tasks as explicit graphs, execute these graphs, and embed their
 execution directly into conversation history.
 
+<p align="center">
+  <img alt="thread interface" src=".github/thread.png" style="width: 100%">   
+</p>
+
 ## Routines
 The Routine interface is a visual graph editor allowing for composition of prompts as nodes. Each routine must satisfy
 basic structural guarantees, and once executed, the routine becomes immutable within the thread history.
+
+<p align="center">
+  <img alt="thread interface" src=".github/routine.png" style="width: 100%">   
+</p>
 
 ## Try It Out
 
