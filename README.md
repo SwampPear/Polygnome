@@ -9,3 +9,13 @@
 </p>
 
 # Polygnome
+## Running
+
+Prereqs:
+- Node.js LTS and npm
+- Go (required to run/build the local API)
+
+Run
+```bash
+make install
+```

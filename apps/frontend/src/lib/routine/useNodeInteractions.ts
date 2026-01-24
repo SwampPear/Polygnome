@@ -16,7 +16,7 @@ type ContextPos = {
   y: number
 }
 
-type NodeMenuAction = 'duplicate' | 'delete'
+export type NodeMenuAction = 'duplicate' | 'delete'
 
 type UseNodeInteractionsOpts = {
   editingTitle?: boolean

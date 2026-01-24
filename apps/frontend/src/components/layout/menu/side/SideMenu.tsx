@@ -48,10 +48,15 @@ const ThreadsContainer = (props: { open: boolean }) => {
   const removeThread = useThreadStore(s => s.removeThread)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
+  const threadTimestamp = (value?: string) => (value ? new Date(value).getTime() : 0)
+
   const threadButtons = useMemo(() => {
     return threads
       .slice()
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .sort(
+        (a, b) =>
+          threadTimestamp(b.updatedAt ?? b.createdAt) - threadTimestamp(a.updatedAt ?? a.createdAt)
+      )
   }, [threads])
 
   useEffect(() => {

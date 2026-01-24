@@ -126,12 +126,13 @@ const buildRunOutputText = (run: RunRecordLike | undefined, fallback?: string) =
   return fallback ?? ''
 }
 
-const buildContextMessages = (opts: ExecutionContextOptions) => {
+const buildContextMessages = (opts: ExecutionContextOptions): ExecutionContextMessage[] => {
   const ordered = opts.events.slice().sort((a, b) => a.seq - b.seq)
 
-  return ordered.flatMap(event => {
+  return ordered.flatMap<ExecutionContextMessage>(event => {
     if (event.type === 'message') {
-      const role = event.role === 'assistant' ? 'assistant' : event.role === 'user' ? 'user' : null
+      const role: ExecutionContextMessage['role'] | null =
+        event.role === 'assistant' ? 'assistant' : event.role === 'user' ? 'user' : null
       if (!role) return []
       const codeOutputText = buildCodeOutputText(event.codeOutputs)
       const legacyOutput = typeof event.codeOutput === 'string' ? event.codeOutput : ''
@@ -142,16 +143,15 @@ const buildContextMessages = (opts: ExecutionContextOptions) => {
       const fallbackOutput = legacyOutput || metaOutput
       const contentParts = [event.content ?? '', codeOutputText || fallbackOutput].filter(Boolean)
       const content = contentParts.length > 0 ? joinOutputs(contentParts) : ''
-      return [
-        {
-          id: event.id,
-          role,
-          createdAt: event.createdAt,
-          content,
-          kind: 'chat',
-          meta: { threadId: event.threadId || opts.threadId }
-        }
-      ]
+      const message: ExecutionContextMessage = {
+        id: event.id,
+        role,
+        createdAt: event.createdAt,
+        content,
+        kind: 'chat',
+        meta: { threadId: event.threadId || opts.threadId }
+      }
+      return [message]
     }
 
     if (event.type === 'routine_run' || event.type === 'task_run') {
@@ -160,21 +160,20 @@ const buildContextMessages = (opts: ExecutionContextOptions) => {
       const runRecord = opts.runsById[payload.runId]
       const content = buildRunOutputText(runRecord, payload.resultPreview)
       if (!content) return []
-      return [
-        {
-          id: payload.runId,
-          role: 'assistant',
-          createdAt: event.createdAt,
-          content,
-          kind: 'task_execution',
-          meta: {
-            threadId: event.threadId || opts.threadId,
-            executionId: payload.runId,
-            taskId: payload.routineId,
-            taskTitle: payload.routineTitle
-          }
+      const message: ExecutionContextMessage = {
+        id: payload.runId,
+        role: 'assistant',
+        createdAt: event.createdAt,
+        content,
+        kind: 'task_execution',
+        meta: {
+          threadId: event.threadId || opts.threadId,
+          executionId: payload.runId,
+          taskId: payload.routineId,
+          taskTitle: payload.routineTitle
         }
-      ]
+      }
+      return [message]
     }
 
     return []

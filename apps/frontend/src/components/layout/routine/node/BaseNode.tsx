@@ -2,7 +2,7 @@
 
 import { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
 import type { Node } from '@/lib/routine/types'
-import { useNodeInteractions } from '@/lib/routine/useNodeInteractions'
+import { type NodeMenuAction, useNodeInteractions } from '@/lib/routine/useNodeInteractions'
 import { useEffect, useState } from 'react'
 
 import NodeContextMenu from './NodeContextMenu'
@@ -12,8 +12,6 @@ import styles from './RoutineNode.module.css'
 import { OFFSET, PAD, PORT_HIT_R, PORT_R, RADIUS, RESIZE_HIT_PX, RULE } from './nodeLayout'
 import { useNodeLayout } from './useNodeLayout'
 import { useRoutineEditorActions } from './useRoutineEditorActions'
-
-type NodeMenuAction = 'duplicate' | 'delete'
 
 const NODE_MENU_ITEMS: DropdownItem<NodeMenuAction>[] = [
   { id: 'duplicate', label: 'Duplicate' },
@@ -210,7 +208,7 @@ const BaseNode = ({
         />
       </g>
 
-      <NodeContextMenu<NodeMenuAction> menu={interactions.menu} items={NODE_MENU_ITEMS} />
+      <NodeContextMenu menu={interactions.menu} items={NODE_MENU_ITEMS} />
     </>
   )
 }

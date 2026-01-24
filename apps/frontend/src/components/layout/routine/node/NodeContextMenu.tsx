@@ -1,23 +1,23 @@
 'use client'
 
 import Dropdown, { type DropdownItem } from '@/components/ui/dropdown/Dropdown'
-import type { useNodeInteractions } from '@/lib/routine/useNodeInteractions'
+import type { NodeMenuAction, useNodeInteractions } from '@/lib/routine/useNodeInteractions'
 import { createPortal } from 'react-dom'
 
 import styles from './RoutineNode.module.css'
 
 type MenuState = ReturnType<typeof useNodeInteractions>['menu']
 
-type Props<T extends string> = {
+type Props = {
   menu: MenuState
-  items: DropdownItem<T>[]
+  items: DropdownItem<NodeMenuAction>[]
 }
 
-const NodeContextMenu = <T extends string>({ menu, items }: Props<T>) => {
+const NodeContextMenu = ({ menu, items }: Props) => {
   if (!menu.mounted || !menu.menuPos) return null
 
   return createPortal(
-    <Dropdown<T>
+    <Dropdown<NodeMenuAction>
       open={menu.menuOpen}
       onOpenChange={menu.onOpenChange}
       items={items}

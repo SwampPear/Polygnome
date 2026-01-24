@@ -560,7 +560,6 @@ const ChatInterface = () => {
                   routineStatus={detail?.status}
                   onEnsureRoutineLoaded={payload?.routineId ? loadRoutineDetail : undefined}
                   runDisabledReason={runDisabledReason || undefined}
-                  onRunAgain={undefined}
                 />
               )
             }
