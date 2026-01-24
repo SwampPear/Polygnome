@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Blam Logo" src=".github/gradient.svg" style="width: 25%">   
+  <img alt="polygnome logo" src=".github/gradient.svg" style="width: 25%">   
 </p>
 
 <p align="center" style="height: 32px">
@@ -18,7 +18,7 @@ execution directly into conversation history.
 The Routine interface is a visual graph editor allowing for composition of prompts as nodes. Each routine must satisfy
 basic structural guarantees, and once executed, the routine becomes immutable within the thread history.
 
-## Running
+## Try It Out
 
 Prereqs:
 - Node.js LTS and npm
@@ -26,7 +26,7 @@ Prereqs:
 
 Run
 ```bash
-make install
+make desktop
 ```
 
-NOTE: working on optimized production build
+NOTE: working on optimized production build system
